@@ -1,129 +1,82 @@
 <!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#211a19">
-<link rel="manifest" href="manifest.webmanifest">
-<title>ゆめのあとさき</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#171313;color:#f5e8d2;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;overflow:hidden;touch-action:none}
-#game{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;gap:8px;background:radial-gradient(ellipse at center,#382b27,#171313 75%)}
-#top{width:min(96vw,720px);display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#d5bda0;letter-spacing:.08em}
-#screen{width:min(96vw,720px);aspect-ratio:4/3;position:relative;border:4px solid #705344;border-radius:5px;overflow:hidden;background:#241b19;box-shadow:0 12px 45px #000a}
-canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
-#hint{position:absolute;left:8px;right:8px;bottom:7px;text-align:center;font-size:12px;color:#f5e8d2;text-shadow:1px 2px #000;pointer-events:none}
-#controls{width:min(96vw,720px);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 4px}
-#pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:43px 43px 43px;gap:3px}
-.ctrl{border:1px solid #98765f;background:#49372f;color:#f7e7d1;border-radius:9px;font-size:22px;touch-action:none;user-select:none;box-shadow:inset 0 1px #ffffff22}
-.ctrl:active{background:#795943}
-#pad .empty{visibility:hidden}
-#action{width:112px;height:82px;border-radius:50%;font-size:17px;background:#75513d;border:2px solid #c39a70;color:#fff0d8}
-#small{display:flex;gap:8px}
-#small button{font-size:12px;padding:8px 10px}
-#dialog{position:absolute;left:3%;right:3%;bottom:3%;min-height:28%;padding:12px 14px 10px;background:#211a19f2;border:2px solid #c49a72;border-radius:4px;display:none;box-shadow:0 0 0 2px #1b1412}
-#speaker{font-size:12px;color:#e6b77f;margin-bottom:5px;letter-spacing:.12em}
-#message{font-size:14px;line-height:1.65;white-space:pre-wrap}
-#next{float:right;margin-top:6px;color:#e8bd8c;font-size:12px}
-#title{position:absolute;inset:0;background:linear-gradient(#1d1715dd,#1d1715ee),repeating-linear-gradient(0deg,transparent 0 7px,#ffffff08 8px 9px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#title h1{font-size:clamp(24px,6vw,42px);font-weight:600;letter-spacing:.25em;margin:0 0 10px;text-shadow:3px 3px #6b3d32}
-#title p{font-size:12px;color:#d8b99a;line-height:1.8}
-#start{margin-top:18px;padding:12px 28px;background:#80583f;border:1px solid #d0a47a;color:#fff0d8;border-radius:3px;font-size:15px}
-#end{position:absolute;inset:0;background:#100e0df2;display:none;align-items:center;justify-content:center;text-align:center;padding:25px;line-height:2;font-size:14px}
-@media(min-width:700px){#controls{justify-content:center;gap:100px}#pad{transform:scale(1.15)}}
-</style>
-</head>
-<body>
-<div id="game">
- <div id="top"><span>ゆめのあとさき</span><span id="roomname">—</span></div>
- <div id="screen">
-  <canvas id="c" width="320" height="240" aria-label="ドット絵の探索ゲーム"></canvas>
-  <div id="hint">部屋を歩いて、気になるものを調べよう</div>
-  <div id="dialog"><div id="speaker"></div><div id="message"></div><div id="next">タップして続ける ▸</div></div>
-  <div id="title"><h1>ゆめのあとさき</h1><p>あたたかな家に、帰りを待つ猫がいる。<br>小さな足音だけが、夜に響いていた。</p><button id="start">はじめる</button></div>
-  <div id="end"></div>
- </div>
- <div id="controls">
-  <div id="pad">
-   <button class="ctrl empty"></button><button class="ctrl" data-dir="up">▲</button><button class="ctrl empty"></button>
-   <button class="ctrl" data-dir="left">◀</button><button class="ctrl" data-dir="down">▼</button><button class="ctrl" data-dir="right">▶</button>
-   <button class="ctrl empty"></button><button class="ctrl empty"></button><button class="ctrl empty"></button>
-  </div>
-  <div id="small"><button class="ctrl" id="memo">思い出</button><button class="ctrl" id="action">しらべる</button></div>
- </div>
-</div>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#211912"><title>ゆめのあとさき | Chapter 01</title><link rel="manifest" href="manifest.webmanifest"><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100e0d;color:#f2e5d0;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;touch-action:none}#app{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;background:radial-gradient(ellipse at center,#443126,#100e0d 78%)}#hud{width:min(96vw,720px);display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.12em;color:#d7b994}#hud b{font-size:13px;color:#f6e4c8}#frame{width:min(96vw,720px);aspect-ratio:4/3;position:relative;border:4px solid #75533b;background:#1d1713;box-shadow:0 12px 40px #000c;overflow:hidden}canvas{width:100%;height:100%;display:block;image-rendering:pixelated}#toast{position:absolute;top:7px;left:0;right:0;text-align:center;font-size:11px;color:#f3dfbd;text-shadow:1px 2px #000;pointer-events:none;opacity:0}#dialog{display:none;position:absolute;left:3%;right:3%;bottom:3%;min-height:29%;padding:11px 13px;background:#17120ff2;border:2px solid #c69a68;box-shadow:0 0 0 2px #1b120c;border-radius:3px}#speaker{font-size:11px;letter-spacing:.18em;color:#e5b77c;margin-bottom:5px}#msg{font-size:13px;line-height:1.65;white-space:pre-wrap}#next{font-size:10px;text-align:right;color:#d9ae7c;margin-top:5px}#controls{width:min(96vw,720px);display:flex;align-items:center;justify-content:space-between;gap:8px}#pad{display:grid;grid-template-columns:43px 43px 43px;grid-template-rows:38px 38px 38px;gap:3px}.btn{border:1px solid #9b7654;background:#493327;color:#f6e7d2;border-radius:7px;font-size:19px;box-shadow:inset 0 1px #fff2;touch-action:none;user-select:none}.btn:active{background:#80583d}#pad .blank{visibility:hidden}#actions{display:flex;gap:6px;align-items:center}#actions .btn{font-size:12px;padding:10px 11px}#act{height:72px;width:72px;border-radius:50%;font-size:15px;background:#785039;border:2px solid #d1a16b}#title,#ending,#jumpscare{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#120e0ded;flex-direction:column}#title h1{font-size:clamp(24px,6vw,40px);letter-spacing:.24em;font-weight:500;margin:0 0 10px;text-shadow:3px 3px #71452f}#title p{font-size:12px;line-height:1.9;color:#d4b99a}#start,#restart{margin-top:14px;padding:11px 28px;background:#805638;color:#fff0d8;border:1px solid #d5a879;border-radius:2px;font-size:14px}#ending{display:none;background:#080707f7;font-size:13px;line-height:2.1}#jumpscare{display:none;background:#100707f8;z-index:5;animation:flash .12s steps(2) 5}#jumpscare strong{font-size:42px;color:#e5d7c5;text-shadow:4px 2px #8a1717;letter-spacing:.2em}#jumpscare span{font-size:12px;margin-top:16px}@keyframes flash{0%{background:#090606}50%{background:#6c1717}}@media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.12)}}
+</style></head><body><main id="app"><div id="hud"><b>ゆめのあとさき</b><span id="room">—</span><span id="clues">手がかり 0 / 7</span></div><div id="frame"><canvas id="c" width="320" height="240"></canvas><div id="toast"></div><div id="dialog"><div id="speaker"></div><div id="msg"></div><div id="next">タップして続ける ▸</div></div><section id="title"><h1>ゆめのあとさき</h1><p>雨の夜、目を覚ますと知らない家にいた。<br>同居人の姿が見当たらない。<br>家の中を調べて、昨夜のことを思い出そう。</p><button id="start">探索を始める</button></section><section id="jumpscare"><strong>こっちを見て</strong><span>……そこに、いるの？</span></section><section id="ending"></section></div><div id="controls"><div id="pad"><button class="btn blank"></button><button class="btn" data-dir="up">▲</button><button class="btn blank"></button><button class="btn" data-dir="left">◀</button><button class="btn" data-dir="down">▼</button><button class="btn" data-dir="right">▶</button><button class="btn blank"></button><button class="btn blank"></button><button class="btn blank"></button></div><div id="actions"><button class="btn" id="journal">手帳</button><button class="btn" id="inspect">調べる</button><button class="btn" id="act">決定</button></div></div></main>
 <script>
 (()=>{
-const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
-ctx.imageSmoothingEnabled=false;
-const W=320,H=240,T=16;
+const c=document.getElementById('c'),g=c.getContext('2d');g.imageSmoothingEnabled=false;const $=x=>document.getElementById(x),S=16;
 const rooms={
- genkan:{name:'玄関',map:["####################","#..................#","#..s...............#","#..................#","#..............d...#","#..................#","#..................#","#..................#","#..................#","#..................#","#..................#","####################"],doors:[{x:15,y:4,to:'living',tx:2,ty:9}],objs:[{x:3,y:2,w:2,h:1,type:'shoes',text:['玄関には、飼い主の靴が揃えてある。','最後に帰ってきた日のまま、少し埃をかぶっている。']},{x:9,y:2,type:'collar',text:['鈴のついた首輪。','小さな鈴は、もう鳴らない。']}]},
- living:{name:'居間',map:["####################","#..................#","#..p...............#","#..................#","#.............t....#","#..................#","#..................#","#..r...............#","#..................#","#d.................#","#..................#","####################"],doors:[{x:1,y:9,to:'genkan',tx:14,ty:4},{x:17,y:4,to:'kitchen',tx:2,ty:8},{x:3,y:1,to:'bedroom',tx:9,ty:9}],objs:[{x:3,y:2,type:'photo',text:['棚の上に、写真立てがある。','飼い主と猫。猫はまだ小さく、飼い主は笑っている。','写真の裏に日付が書いてある。ずいぶん昔の日付だ。']},{x:14,y:4,type:'clock',text:['時計の針は止まっている。','家の中には、時計の音も、人の声もない。']},{x:3,y:7,type:'sofa',text:['いつも座っていたソファ。','座面には、猫の毛が残っている。']}]},
- kitchen:{name:'台所',map:["####################","#..................#","#..c...............#","#..................#","#.............b....#","#..................#","#..................#","#..................#","#d.................#","#..................#","#..................#","####################"],doors:[{x:1,y:8,to:'living',tx:16,ty:4}],objs:[{x:3,y:2,type:'plate',text:['小さなお皿。','乾いたフードが、ほんの少しだけ残っている。']},{x:14,y:4,type:'bowl',text:['水入れは空っぽだ。','いつから水を飲んでいないのだろう。','……ここで暮らしていた時間は、どれくらいだったのだろう。']}]},
- bedroom:{name:'寝室',map:["####################","#..................#","#..b...............#","#..................#","#..................#","#..................#","#..............l...#","#..................#","#..................#","#.........d........#","#..................#","####################"],doors:[{x:10,y:9,to:'living',tx:3,ty:2}],objs:[{x:3,y:2,type:'bed',text:['飼い主のベッド。','布団はそのまま。もう、温もりは残っていない。']},{x:14,y:6,type:'letter',text:['枕元に、折りたたまれた紙がある。','「この子がひとりになりませんように」','文字は途中で途切れている。','……飼い主は、もう帰ってこない。']}]}
+ hall:{name:'廊下',map:['####################','#..................#','#..p...............#','#..................#','#..............d...#','#..................#','#....r.............#','#..................#','#..................#','#d.................#','#..................#','#...........d......#','#..................#','####################'],doors:[{x:15,y:4,to:'living',tx:2,ty:10},{x:1,y:9,to:'genkan',tx:14,ty:5},{x:12,y:11,to:'bedroom',tx:2,ty:10}],items:[['umbrella',3,2],['coat',4,6],['frame',8,2],['plant',16,9],['phone',10,6]]},
+ genkan:{name:'玄関',map:['####################','#..................#','#..s...............#','#..................#','#..................#','#...............d..#','#..................#','#..................#','#..................#','#..................#','#..................#','####################'],doors:[{x:16,y:5,to:'hall',tx:2,ty:9}],items:[['shoes',3,2],['keyrack',8,2],['mail',13,2],['mat',8,8]]},
+ living:{name:'居間',map:['####################','#..................#','#..p...............#','#..................#','#..............t...#','#..................#','#..s...............#','#..................#','#..............b...#','#..................#','#d.................#','#..................#','#..................#','####################'],doors:[{x:1,y:10,to:'hall',tx:14,ty:4},{x:17,y:4,to:'kitchen',tx:2,ty:9},{x:17,y:9,to:'study',tx:2,ty:9}],items:[['sofa',3,6],['table',8,5],['tv',14,4],['shelf',3,2],['rug',8,8],['plant',14,9],['photo',5,2],['clock',11,2],['remote',10,6]]},
+ kitchen:{name:'台所',map:['####################','#..................#','#..c...............#','#..................#','#..............b...#','#..................#','#....t.............#','#..................#','#..................#','#d.................#','#..................#','####################'],doors:[{x:1,y:9,to:'living',tx:16,ty:4}],items:[['fridge',3,2],['sink',14,4],['counter',6,6],['stove',10,6],['bowl',4,8],['calendar',14,2]]},
+ bedroom:{name:'寝室',map:['####################','#..................#','#..b...............#','#..................#','#..................#','#..............l...#','#..................#','#....d.............#','#..................#','#..................#','#..................#','####################'],doors:[{x:5,y:7,to:'hall',tx:11,ty:10}],items:[['bed',3,2],['dresser',14,5],['lamp',7,2],['laundry',14,8],['diary',6,8],['mirror',11,2]]},
+ study:{name:'書斎',map:['####################','#..................#','#..b...............#','#..................#','#..............d...#','#..................#','#..................#','#....t.............#','#..................#','#..................#','#..................#','####################'],doors:[{x:15,y:4,to:'living',tx:16,ty:8}],items:[['desk',3,2],['books',14,4],['computer',5,7],['drawer',10,7],['box',14,8]]}
 };
-let room='genkan',px=8,py=8,dir='down',moving=false,started=false,dialog=null,di=0,flags={},tick=0,ending=false;
-const names={genkan:'玄関',living:'居間',kitchen:'台所',bedroom:'寝室'};
-const $=id=>document.getElementById(id);
-function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
-function tileFloor(x,y){let a=(x*7+y*13)%4;rect(x*T,y*T,T,T,['#795943','#826149','#76543e','#88664d'][a]);rect(x*T+2,y*T+2,1,1,'#a77b58');if((x+y)%5===0)rect(x*T+8,y*T+11,5,1,'#674a38')}
-function draw(){
- ctx.clearRect(0,0,W,H);let r=rooms[room];
- for(let y=0;y<12;y++)for(let x=0;x<20;x++){let ch=r.map[y][x];if(ch==='#'){rect(x*T,y*T,T,T,'#49342b');rect(x*T,y*T,T,3,'#76513c');rect(x*T,y*T+13,T,3,'#30231f')}else tileFloor(x,y)}
- // soft amber lighting
- const objects=r.objs;
- objects.forEach(o=>drawObject(o));
- r.doors.forEach(d=>{rect(d.x*T+3,d.y*T+1,10,15,'#38241d');rect(d.x*T+5,d.y*T+3,6,12,'#a16b43');rect(d.x*T+10,d.y*T+8,1,1,'#e8c17d')});
- drawCat(px*T+8,py*T+8);
- // vignette
- let g=ctx.createRadialGradient(160,115,38,160,115,190);g.addColorStop(0,'#0000');g.addColorStop(1,'#100b0b88');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- $('roomname').textContent=r.name;
+const itemInfo={
+ umbrella:['濡れた傘','二本あるはずなのに、一本しかない。','雨は昨夜からずっと降っている。'],coat:['コート','袖口に、乾いた泥がついている。','外に出たのは誰だろう。'],frame:['写真立て','二人で撮った写真。片方の顔だけ、光が反射して見えない。'],phone:['スマートフォン','画面は割れている。通知が一件だけ残っている。','「帰ったら話そう」——送信時刻は、昨夜の 23:48。'],shoes:['靴','大きな靴と、小さな靴。小さな方は玄関の内側を向いている。'],keyrack:['鍵掛け','寝室の鍵がない。'],mail:['郵便受け','同じ宛名の郵便物が何通も溜まっている。'],mat:['玄関マット','黒い毛が何本か絡んでいる。'],sofa:['古いソファ','クッションがひとつ床に落ちている。','座面に、爪で引っかいたような細い跡。'],table:['ローテーブル','冷めた紅茶。隣に、二人分のコースター。','片方には、輪染みが何重にも残っている。'],tv:['テレビ','画面は真っ暗。黒い画面に、誰かの影が映った気がした。'],shelf:['飾り棚','本、花瓶、古い写真。','写真の裏に「うちに来た日」と書いてある。'],rug:['ラグ','毛足の奥に、黒い毛が埋まっている。'],plant:['観葉植物','葉が一枚だけ折れている。土が床にこぼれている。'],photo:['家族写真','同居人と、黒い猫。','猫の首輪には、小さな金色の鈴。'],clock:['壁掛け時計','針は 2 時 17 分で止まっている。'],remote:['リモコン','電池が抜かれている。誰かが音を消した？'],fridge:['冷蔵庫','ほとんど空っぽ。奥に、猫用の小さなパウチが一つ。','賞味期限はずいぶん前に切れている。'],sink:['流し台','洗い物が積まれている。','皿の一枚に、乾いた赤茶色の汚れ。'],counter:['調理台','まな板と、使いかけの食材。','何かを切った跡だけが残っている。'],stove:['コンロ','鍋の中身は乾ききっている。'],bowl:['床の器','水入れ。底に、乾いた水滴の跡。','ずっと誰も水を替えていない。'],calendar:['カレンダー','最後に丸がついているのは、三週間前。'],bed:['ベッド','枕が二つ。片方だけ、きれいに整えられている。'],dresser:['タンス','引き出しの奥に、猫用の首輪がしまわれている。'],lamp:['ベッドサイドランプ','電球が切れている。'],laundry:['洗濯かご','洗濯物の中に、黒い毛がびっしりついている。'],diary:['日記帳','「あの子が、夜中に何度も部屋を歩き回る。最近、食べていないみたい」','「もう一人じゃない。そう思っていたのに」'],mirror:['姿見','鏡が曇っている。','一瞬、映った自分の頭に、尖った耳が見えた。'],desk:['書斎机','開いたノートパソコン。画面には未送信の文章。','「もし私に何かあったら、あの子を——」'],books:['本棚','生活の本、古いアルバム、動物の図鑑。','猫のページだけ、何度も開かれた跡がある。'],computer:['パソコン','最後に開かれていたのは、動物病院のページ。'],drawer:['机の引き出し','診察券と、薬の袋。宛名は同居人。'],box:['段ボール箱','中には空のフード袋と、猫のおもちゃ。']
+};
+let room='hall',x=8,y=10,dialog=null,di=0,flags={},collected=0,started=false,scareDone=false,bodySeen=false,ending=false,moveTimer=null,walk=0;
+const clueNames=['スマートフォンの通知','止まった時計','猫の写真','空の水入れ','日記帳','鏡の違和感','寝室の鍵'];
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function floor(tx,ty){let a=(tx*11+ty*7)%5;rect(tx*S,ty*S,S,S,['#79563e','#805b41','#765239','#896247','#7b583f'][a]);rect(tx*S+2,ty*S+3,1,1,'#b1815a');if((tx+ty)%3===0)rect(tx*S+7,ty*S+12,6,1,'#674832');if(ty===12)rect(tx*S,ty*S+14,S,2,'#52382b')}
+function wall(tx,ty){rect(tx*S,ty*S,S,S,'#4b3024');rect(tx*S,ty*S,S,3,'#936747');rect(tx*S,ty*S+5,S,1,'#65432f');rect(tx*S,ty*S+12,S,2,'#35231c')}
+function furniture(type,tx,ty){let X=tx*S,Y=ty*S;const r=(a,b,w,h,c)=>rect(X+a,Y+b,w,h,c);let wood='#75462e',light='#ad7950',dark='#39251e';switch(type){
+case 'sofa':r(0,3,30,12,dark);r(2,1,26,9,'#9b6043');r(4,3,9,6,'#c28a61');r(17,3,9,6,'#86513c');r(3,14,3,3,wood);r(24,14,3,3,wood);break;
+case 'table':r(0,3,28,12,wood);r(2,1,24,8,light);r(3,14,3,3,dark);r(23,14,3,3,dark);r(12,3,5,5,'#d9c5a0');break;
+case 'tv':r(0,1,28,13,dark);r(2,2,24,9,'#1b2225');r(10,14,8,2,wood);break;
+case 'shelf':r(0,0,27,15,wood);r(2,2,23,2,light);r(2,8,23,2,light);r(4,3,4,4,'#b7a07b');r(11,3,5,4,'#52604b');r(18,3,5,4,'#a05c43');r(4,10,6,4,'#c6a16f');r(14,10,8,4,'#6b4a36');break;
+case 'bed':r(0,2,29,14,dark);r(2,0,25,9,'#b18c78');r(3,1,9,6,'#e4d2b8');r(14,2,12,11,'#765b65');break;
+case 'fridge':r(1,0,18,27,'#b8b3a1');r(3,2,14,11,'#d8d1bd');r(3,15,14,10,'#9f9b8e');r(15,5,2,5,dark);break;
+case 'sink':r(0,5,28,9,wood);r(5,1,17,7,'#b4b6ad');r(8,3,11,3,'#687f83');r(20,0,2,5,'#b5b8b1');break;
+case 'counter':case 'desk':r(0,4,29,10,wood);r(1,1,27,5,light);r(3,14,3,3,dark);r(24,14,3,3,dark);if(type==='desk')r(8,0,12,4,'#d4c7aa');break;
+case 'stove':r(0,4,28,10,dark);r(3,0,8,5,'#aaa49a');r(17,0,8,5,'#aaa49a');r(5,2,4,2,'#403b38');r(19,2,4,2,'#403b38');break;
+case 'plant':r(5,8,9,7,'#985b3c');r(7,2,5,7,'#476246');r(2,4,6,5,'#58754b');r(12,4,6,5,'#526c43');break;
+case 'clock':r(4,0,10,12,'#bd9864');r(6,2,6,7,'#e7d7b6');r(9,3,1,4,dark);break;
+case 'photo':r(1,0,13,13,light);r(3,2,9,8,'#53604b');r(6,4,3,4,'#17151a');r(4,11,7,1,'#e4d2ae');break;
+case 'rug':r(0,2,30,14,'#7b3f36');r(3,4,24,10,'#a66a4f');r(6,6,18,6,'#c09262');break;
+case 'mirror':r(2,0,12,18,wood);r(4,2,8,14,'#87918d');r(6,4,4,10,'#b5c1b8');break;
+case 'diary':case 'books':r(2,5,20,9,'#6c3d30');r(4,3,17,8,'#b58b5a');r(6,4,1,7,'#e0c99f');break;
+case 'lamp':r(7,2,7,8,'#e7c58b');r(9,10,3,5,wood);break;
+case 'laundry':r(2,6,22,10,'#8c7462');r(4,2,18,6,'#d4c6ad');break;
+case 'computer':r(2,0,22,12,dark);r(4,2,18,8,'#4c6666');r(10,12,6,3,wood);break;
+case 'drawer':r(0,2,27,14,wood);r(3,4,21,4,light);r(3,10,21,4,light);r(12,5,3,1,dark);r(12,11,3,1,dark);break;
+case 'box':r(0,5,24,12,'#b58a56');r(0,5,24,2,'#d2aa73');r(10,5,4,12,'#815b3c');break;
+default:r(2,4,18,9,wood);}
 }
-function drawObject(o){let x=o.x*T,y=o.y*T;
- const box=(dx,dy,w,h,c)=>rect(x+dx,y+dy,w,h,c);
- if(['shoes','collar','photo','clock','sofa','plate','bowl','bed','letter'].includes(o.type)){
-  if(o.type==='shoes'){box(0,7,25,7,'#4b3025');box(2,6,9,5,'#bd8050');box(14,6,9,5,'#bd8050')}
-  if(o.type==='collar'){box(3,5,12,5,'#9c563c');box(7,9,4,4,'#e8bf63')}
-  if(o.type==='photo'){box(1,0,13,13,'#c99a65');box(3,2,9,8,'#45372e');box(5,4,3,3,'#e6c18a')}
-  if(o.type==='clock'){box(2,0,12,13,'#a77b52');box(4,2,8,8,'#ead6a9');box(8,3,1,5,'#5a4031')}
-  if(o.type==='sofa'){box(0,3,25,11,'#8d5944');box(2,1,21,5,'#b17a59')}
-  if(o.type==='plate'){box(1,7,14,4,'#e4d4b9');box(4,6,8,2,'#aa8056')}
-  if(o.type==='bowl'){box(1,5,14,7,'#b66d4c');box(3,6,10,2,'#d4a16f')}
-  if(o.type==='bed'){box(0,3,27,12,'#6d5147');box(2,2,10,7,'#e1c8a5');box(12,4,13,9,'#a77d69')}
-  if(o.type==='letter'){box(1,3,13,10,'#e8d9b9');box(4,6,7,1,'#9b8266');box(4,9,6,1,'#9b8266')}
- }
-}
-function drawCat(cx,cy){
- // two-head chibi cat: seamless round silhouette
- rect(cx-4,cy+5,3,5,'#09090d');rect(cx+2,cy+5,3,5,'#09090d');
- rect(cx-7,cy-7,14,14,'#08090e');rect(cx-8,cy-3,16,9,'#08090e');
- rect(cx-7,cy-10,5,7,'#08090e');rect(cx+2,cy-10,5,7,'#08090e');
- rect(cx-6,cy-9,2,4,'#08090e');rect(cx+3,cy-9,2,4,'#08090e');
- rect(cx-4,cy-2,2,2,'#e8b94f');rect(cx+3,cy-2,2,2,'#e8b94f');
-}
-function say(lines,speaker='猫'){dialog={lines,speaker};di=0;$('speaker').textContent=speaker;$('message').textContent=lines[0];$('dialog').style.display='block';}
-function advance(){if(!dialog)return;di++;if(di>=dialog.lines.length){dialog=null;$('dialog').style.display='none';return} $('message').textContent=dialog.lines[di]}
-$('dialog').addEventListener('pointerdown',e=>{e.stopPropagation();advance()});
-function interact(){
- if(dialog){advance();return}
- let r=rooms[room],near=null,best=999;
- r.objs.forEach(o=>{let d=Math.abs(px-o.x)+Math.abs(py-o.y);if(d<best&&d<=2){best=d;near=o}});
- if(near){say(near.text,'');if(near.type==='letter')flags.letter=true;return}
- let door=r.doors.find(d=>Math.abs(px-d.x)+Math.abs(py-d.y)<=1);
- if(door){room=door.to;px=door.tx;py=door.ty;draw();return}
- say(['近くには、調べられるものがない。'],'');
-}
-function move(d){if(!started||dialog||ending)return;dir=d;let dx=d==='left'?-1:d==='right'?1:0,dy=d==='up'?-1:d==='down'?1:0;let nx=px+dx,ny=py+dy;let r=rooms[room];if(nx<1||nx>18||ny<1||ny>10||r.map[ny][nx]==='#')return;px=nx;py=ny;tick++;draw()}
-document.querySelectorAll('[data-dir]').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);move(d);b._timer=setInterval(()=>move(d),145)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(b._timer)))});
-$('action').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
-$('memo').addEventListener('pointerdown',()=>say(flags.letter?['見つけた紙のことが、頭から離れない。','この家には、ずっと誰かを待っていた気配がある。']:['まだ、思い出せることは少ない。']));
-$('start').onclick=()=>{started=true;$('title').style.display='none';say(['……おなかがすいた。','いつもの場所に行こう。','飼い主は、どこにいるのかな。'],'');draw()};
-function maybeEnd(){if(room==='bedroom'&&flags.letter&&!ending){ending=true;setTimeout(()=>{$('end').style.display='flex';$('end').innerHTML='飼い主は、もう帰ってこない。<br><br>猫は、帰りを待ち続けた。<br>食べるものがなくなっても、<br>大好きな人のそばを離れなかった。<br><br>それでも、時間は過ぎていく。<br>小さな身体も、やがて動かなくなった。<br><br><span style="color:#c49a72">あたたかかった家に、静けさだけが残った。</span><br><br>— ゆめのあとさき —<br><button id="again" style="margin-top:18px;padding:10px 24px;background:#76513c;color:#fff;border:1px solid #c49a72">最初から</button>'; $('again').onclick=()=>location.reload()},900)}}
-const oldDraw=draw; // end check after scene refresh
-const origMove=move;move=function(d){origMove(d);if(room==='bedroom'&&flags.letter&&px===10&&py===8)maybeEnd()};
-draw();
-if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+function drawPerson(cx,cy){ // player appears human until reveal
+ let coat=flags.revealed?'#101014':'#35404a';rect(cx-4,cy+2,8,8,coat);rect(cx-3,cy-5,6,7,'#d5b28e');rect(cx-4,cy-7,8,4,'#382b26');rect(cx-5,cy+9,3,3,'#171518');rect(cx+2,cy+9,3,3,'#171518');if(flags.revealed){rect(cx-6,cy-10,4,5,'#09090c');rect(cx+2,cy-10,4,5,'#09090c');rect(cx-2,cy-2,1,1,'#e8bd56');rect(cx+2,cy-2,1,1,'#e8bd56')}}
+function draw(){g.clearRect(0,0,320,240);let r=rooms[room];for(let yy=0;yy<15;yy++)for(let xx=0;xx<20;xx++){r.map[yy]&&r.map[yy][xx]==='#'?wall(xx,yy):floor(xx,yy)}
+// decorative beams and warm pools of light
+for(let xx=2;xx<19;xx+=4){rect(xx*16,16,2,176,'#553a2a');rect(xx*16+2,16,1,176,'#9a704b')}
+if(room==='living'){furniture('rug',7,8)}
+if(room==='bedroom'){rect(0,0,320,240,'#201817');for(let i=0;i<4;i++)rect(0,32+i*48,320,1,'#382a25')}
+r.items.forEach(([type,ix,iy])=>furniture(type,ix,iy));r.doors.forEach(d=>{rect(d.x*16+3,d.y*16,10,16,'#382219');rect(d.x*16+5,d.y*16+2,6,14,'#a16d45');rect(d.x*16+10,d.y*16+8,1,1,'#f0c27c')});
+// body scene: unsettling silhouette under sheet, non-graphic
+if(room==='bedroom'&&bodySeen){rect(188,110,62,32,'#211a18');rect(194,107,49,25,'#c8b9a0');rect(198,104,12,9,'#d9cbb4');rect(204,111,3,18,'#a99a85');rect(228,114,16,7,'#aa9b86');rect(190,139,56,2,'#5a4337');}
+let bob=(walk%2)*1;drawPerson(x*16+8,y*16+9+bob);
+// warm light / vignette
+let grd=g.createRadialGradient(160,115,30,160,115,195);grd.addColorStop(0,'#ffd18a12');grd.addColorStop(.65,'#130d0808');grd.addColorStop(1,'#070606b8');g.fillStyle=grd;g.fillRect(0,0,320,240);
+$('room').textContent=r.name;$('clues').textContent='手がかり '+Object.keys(flags).filter(k=>k.startsWith('clue')).length+' / 7';}
+function say(lines,speaker='記録'){dialog={lines,speaker};di=0;$('speaker').textContent=speaker;$('msg').textContent=lines[0];$('dialog').style.display='block'}function next(){if(!dialog)return;di++;if(di>=dialog.lines.length){dialog=null;$('dialog').style.display='none';checkEnd();return}$('msg').textContent=dialog.lines[di]}
+$('dialog').addEventListener('pointerdown',e=>{e.stopPropagation();next()});function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=>$('toast').style.opacity=0,1300)}
+function clue(id,lines){if(!flags[id]){flags[id]=true;toast('手がかりを記録した');}say(lines,'調査メモ');setTimeout(checkEnd,250)}
+function inspect(){if(dialog){next();return}let r=rooms[room],near=null,dist=99;r.items.forEach(([type,ix,iy])=>{let d=Math.abs(x-ix)+Math.abs(y-iy);if(d<dist&&d<=2){near={type,ix,iy};dist=d}});if(room==='bedroom'&&bodySeen&&Math.abs(x-13)+Math.abs(y-7)<=3){clue('clueBody',['部屋の奥に、人が倒れている。','白い布の下から、見覚えのある服がのぞいている。','身体は不自然に分かたれ、床には長い時間が経った痕跡がある。','これは事故なのか？ それとも、誰かが——。']);flags.body=true;return}
+if(near){let [title,...lines]=itemInfo[near.type]||['家具','何もない。'];if(near.type==='phone')clue('cluePhone',[title,...lines]);else if(near.type==='clock')clue('clueClock',[title,...lines]);else if(near.type==='photo')clue('cluePhoto',[title,...lines]);else if(near.type==='bowl')clue('clueBowl',[title,...lines]);else if(near.type==='diary')clue('clueDiary',[title,...lines]);else if(near.type==='mirror'){flags.clueMirror=true;say([title,...lines,'鏡の中の自分は、こちらを見ていない。'],'');}else say([title,...lines],'');
+if(near.type==='phone'&&!scareDone){scareDone=true;setTimeout(()=>{if(!dialog){$('jumpscare').style.display='flex';setTimeout(()=>$('jumpscare').style.display='none',800)}},500)}return}
+let door=r.doors.find(d=>Math.abs(x-d.x)+Math.abs(y-d.y)<=1);if(door){if(door.to==='bedroom'&&!flags.key){say(['寝室のドアには鍵がかかっている。','鍵はどこかにあるはずだ。'],'');return}room=door.to;x=door.tx;y=door.ty;if(room==='bedroom'&&!bodySeen){say(['ドアを開けると、空気が変わった。','部屋の奥に、白い布が見える。','……あれは、何だ？'],'');bodySeen=true;}draw();return}
+say(['近くに調べられるものはない。'],'');}
+function move(d){if(!started||dialog||ending||$('jumpscare').style.display==='flex')return;let dx=d==='left'?-1:d==='right'?1:0,dy=d==='up'?-1:d==='down'?1:0,nx=x+dx,ny=y+dy,r=rooms[room];if(nx<1||nx>18||ny<1||ny>=r.map.length-1||r.map[ny][nx]==='#')return;x=nx;y=ny;walk++;draw();if(room==='study'&&x===14&&y===8&&!flags.key){flags.key=true;toast('寝室の鍵を見つけた');say(['段ボール箱の底に、小さな鍵が落ちていた。','寝室の鍵だろうか。'],'');}if(room==='bedroom'&&bodySeen&&x===10&&y===7&&!flags.revealed){setTimeout(()=>say(['床に落ちていた鏡の破片を拾う。','そこに映っていたのは、人間ではなかった。','黒い毛並み。尖った耳。金色の目。','——私は、あの写真の猫だった。'],'記憶'),150);flags.revealed=true;draw();setTimeout(checkEnd,250);}}
+document.querySelectorAll('[data-dir]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);move(b.dataset.dir);b._t=setInterval(()=>move(b.dataset.dir),145)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>clearInterval(b._t)))});
+$('inspect').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});$('act').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});$('journal').addEventListener('pointerdown',()=>{let found=Object.keys(flags).filter(k=>k.startsWith('clue')).length;say(['【調査手帳】','見つけた手がかり：'+found+' / 7',flags.cluePhone?'・昨夜の通知を確認した':'・スマートフォンは未確認',flags.clueDiary?'・日記に猫の様子が記されていた':'・日記は未確認',flags.cluePhoto?'・写真に黒猫が写っていた':'・写真は未確認',flags.clueBody?'・寝室で同居人の遺体を発見した':'・遺体は未発見',flags.revealed?'・自分の正体を思い出した':'・自分の正体はまだ不明'],'手帳')});
+function finish(){ending=true;$('ending').style.display='flex';$('ending').innerHTML=`<div style="max-width:270px"><div style="letter-spacing:.3em;color:#c79b6b;font-size:11px">TRUE END</div><h2 style="font-weight:500;letter-spacing:.2em">ゆめのあとさき</h2><p>同居人は、あの夜に息を引き取った。<br>助けを呼ぶ声は、もう届かなかった。</p><p>残された小さな命は、空腹に耐えた。<br>大好きな人のそばを離れず、<br>やがて、その身体を口にして生き延びた。</p><p>それでも、長くは続かなかった。</p><p>人間の姿で歩いていたこの家は、<br>猫が見ていた最後の夢だった。</p><p style="color:#c99a6d">「ただいま」って、もう一度聞きたかった。</p><button id="restart">最初から</button></div>`;$('restart').onclick=()=>location.reload()}
+$('start').onclick=()=>{started=true;$('title').style.display='none';say(['……目が覚めた。','知らない家のようで、どこか懐かしい。','同居人の姿が見当たらない。','まずは、家の中を調べてみよう。'],'');draw()};
+// unlock bedroom key in study box; ending after discovery + reveal + enough clues
+function checkEnd(){if(flags.body&&flags.revealed&&flags.clueDiary&&flags.cluePhoto){finish()}}
+const origInspect=inspect; // trigger end after relevant interactions
+$('frame').addEventListener('pointerup',()=>{if(flags.body&&flags.revealed&&flags.clueDiary&&flags.cluePhoto&&!ending)setTimeout(checkEnd,200)});
+// keyboard support
+window.addEventListener('keydown',e=>{let m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(m[e.key])move(m[e.key]);if(e.key===' '||e.key==='Enter')inspect()});draw();
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=3').catch(()=>{}));
 })();
-</script>
-</body></html>
+</script></body></html>
