@@ -1,7 +1,7 @@
 (()=> {
   const $ = id => document.getElementById(id);
   let ctx=null, master=null, unlocked=false, muted=false, bgmStarted=false, stepTimer=null;
-  const bgm=new Audio('./bgm-friday-night.mp3');
+  const bgm=new Audio('./bgm-friday-night.mp3.mp3');
   bgm.loop=true; bgm.preload='auto'; bgm.volume=0.42; bgm.playsInline=true;
   function audioReady(){
     if(!ctx){
