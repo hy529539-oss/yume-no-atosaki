@@ -62,6 +62,6 @@ window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();dirs[
 $('start').addEventListener('click',()=>{started=true;$('title').style.display='none';show(['……目が覚めた。','知らない家のようで、どこか懐かしい。','同居人の姿が見当たらない。','家の中を歩き回って、手がかりを探そう。'],'');});
 function loaded(){ready++;if(ready===3){const mc=document.createElement('canvas');mc.width=416;mc.height=320;const mg=mc.getContext('2d',{willReadFrequently:true});mg.drawImage(maskImg,0,0,416,320);maskData=mg.getImageData(0,0,416,320).data;draw()}}
 mapImg.onload=loaded;heroImg.onload=loaded;maskImg.onload=loaded;mapImg.onerror=()=>toast('マップ画像を読み込めません');heroImg.onerror=()=>toast('主人公画像を読み込めません');maskImg.onerror=()=>toast('当たり判定を読み込めません');
-requestAnimationFrame(loop);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=17').catch(()=>{}));
+requestAnimationFrame(loop);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=18').catch(()=>{}));
 })();
 </script><script src="sound.js?v=3"></script></body></html>
