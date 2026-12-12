@@ -1,4 +1,4 @@
-const CACHE='yume-no-atosaki-v7';
+const CACHE='yume-no-atosaki-v8';
 const FILES=[
   './','./index.html','./sound.js','./bgm-friday-night.mp3.mp3',
   './manifest.webmanifest','./icon-192.png','./icon-512.png',
