@@ -1,11 +1,11 @@
-const CACHE='yume-no-atosaki-v8';
+const CACHE='yume-no-atosaki-v9';
 const FILES=[
   './','./index.html','./sound.js','./bgm-friday-night.mp3.mp3',
   './manifest.webmanifest','./icon-192.png','./icon-512.png',
   './audio/Footsteps03-1L.mp3','./audio/Footsteps03-2L.mp3',
   './audio/Footsteps03-3L.mp3','./audio/Footsteps03-4.mp3',
   './audio/Footsteps03-5.mp3','./audio/Footsteps03-6.mp3',
-  './audio/button.mp3'
+  './audio/button.mp3','./audio/footstep-user.mp3'
 ];
 self.addEventListener('install',e=>{
   self.skipWaiting();
