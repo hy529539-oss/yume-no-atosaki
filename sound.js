@@ -1,6 +1,6 @@
 (()=>{
   const $=id=>document.getElementById(id);
-  let muted=false,bgmStarted=false,stepTimer=null;
+  let muted=false,bgmStarted=false;
   const bgm=new Audio('./bgm-friday-night.mp3.mp3');
   bgm.loop=true;bgm.preload='auto';bgm.volume=0.42;bgm.playsInline=true;
   const footsteps=[
@@ -17,7 +17,8 @@
     a.play().catch(()=>{});
   }
   function click(){playSample('./audio/button.mp3',0.75);}
-  function footstep(){playSample(footsteps[Math.floor(Math.random()*footsteps.length)],0.85);}
+  function footstep(){playSample('./audio/Footsteps03-1L.mp3',0.85);}
+  window.addEventListener('game-step',footstep);
   function startBgm(){
     if(bgmStarted){if(bgm.paused&&!muted)bgm.play().catch(()=>{});return;}
     bgmStarted=true;bgm.play().catch(()=>{bgmStarted=false;});
@@ -46,11 +47,7 @@
   });
   const dialog=$('dialog');if(dialog)dialog.addEventListener('pointerdown',click);
   document.querySelectorAll('[data-dir]').forEach(btn=>{
-    btn.addEventListener('pointerdown',()=>{
-      startBgm();footstep();clearInterval(stepTimer);
-      stepTimer=setInterval(footstep,145);
-    });
-    ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,()=>clearInterval(stepTimer)));
+    btn.addEventListener('pointerdown',startBgm);
   });
   window.addEventListener('keydown',e=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){startBgm();footstep();}
