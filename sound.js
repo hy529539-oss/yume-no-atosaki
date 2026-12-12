@@ -17,7 +17,9 @@
     a.play().catch(()=>{});
   }
   function click(){playSample('./audio/button.mp3',0.75);}
-  function footstep(){playSample('./audio/Footsteps03-1L.mp3',0.85);}
+  const stepSound=new Audio('./audio/footstep-user.mp3');
+  stepSound.preload='auto';stepSound.volume=0.85;
+  function footstep(){if(muted)return;stepSound.currentTime=0;stepSound.play().catch(()=>{});}
   window.addEventListener('game-step',footstep);
   function startBgm(){
     if(bgmStarted){if(bgm.paused&&!muted)bgm.play().catch(()=>{});return;}
@@ -50,7 +52,7 @@
     btn.addEventListener('pointerdown',startBgm);
   });
   window.addEventListener('keydown',e=>{
-    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){startBgm();footstep();}
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){startBgm();}
     else if(e.key===' '||e.key==='Enter')click();
   });
   document.addEventListener('visibilitychange',()=>{
