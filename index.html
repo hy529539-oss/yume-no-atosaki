@@ -77,6 +77,8 @@ function drawBedroom(){
  rect(302,104,8,15,'#c58b4b');rect(304,101,4,5,'#ffe0a0');
  // 出入口
  rect(35,218,35,22,'#2a1d18');rect(39,220,27,20,'#69462f');rect(42,224,21,14,'#503425');rect(61,229,2,2,'#d6a05e');
+ // 発見後にだけ見える、白い布に覆われた人影
+ if(bodySeen){rect(188,111,59,31,'#241c19');rect(194,107,49,25,'#c8b9a0');rect(198,104,12,9,'#d9cbb4');rect(204,111,3,18,'#a99a85');rect(228,114,16,7,'#aa9b86');rect(190,139,56,2,'#5a4337');}
  // キャラクターと柔らかな周辺減光
  let bob=(walk%2)*1;drawPerson(x*16+8,y*16+9+bob);
  let grd=g.createRadialGradient(160,115,35,160,115,190);grd.addColorStop(0,'#ffd18a18');grd.addColorStop(.7,'#130d0808');grd.addColorStop(1,'#0706069c');g.fillStyle=grd;g.fillRect(0,0,320,240);
