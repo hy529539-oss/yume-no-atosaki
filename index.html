@@ -51,7 +51,7 @@ canvas{width:100%;height:100%;display:block}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
 <main id="app">
-<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v30</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
+<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v31</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
 <label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
 <div id="frame">
 <canvas id="c" width="832" height="640"></canvas>
@@ -239,7 +239,8 @@ const isNew=nearest.clue&&!found[nearest.id];
 if(isNew){found[nearest.id]=true;sfx('item');toast('手がかりを記録した　'+clueCount()+' / 7')}
 else sfx('click');
 const lines=typeof nearest.lines==='function'?nearest.lines():nearest.lines;
-show([nearest.name+'。',...lines,...(nearest.clue?['手帳に記録した。']:[])]);
+const openDialog=()=>show([nearest.name+'。',...lines,...(nearest.clue?['手帳に記録した。']:[])]);
+if(nearest.clue)showClueArt(nearest,openDialog);else openDialog();
 updateHud();return}
 show(['近くに調べられるものはない。'],'')}
 $('inspect').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
@@ -247,12 +248,21 @@ $('act').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
 $('journal').addEventListener('pointerdown',e=>{e.preventDefault();if(dialog){advanceDialog();return}
 sfx('click');
 const labels={corpse:'毛布の下の遺体',photo:'男の子と黒猫の写真',collar:'鈴のついた首輪「クロ」',diary:'飼育メモ',mirror:'鏡に映ったもの',bowl:'空っぽの餌入れ',fridge:'開けられなかった冷蔵庫'};
-const lines=['','見つけた手がかり：'+clueCount()+' / 7'];
-for(const [k,v] of Object.entries(labels))lines.push((found[k]?'✓ ':'・ ')+v);
-if(found.corpse&&found.diary)lines.push('メモ：遺体は、クロの飼い主だった人だ。');
-if(found.photo&&found.mirror)lines.push('メモ：写真の男の子と、鏡の中の僕は同じ顔をしている。');
- if(clueCount()>=7)lines.push('メモ：全部思い出した。玄関へ行こう。');
-show(lines,'手帳')});
+let sub='見つけた手がかり：'+clueCount()+' / 7';
+if(found.corpse&&found.diary)sub+='\n遺体は、クロの飼い主だった人だ。';
+if(found.photo&&found.mirror)sub+='\n写真の男の子と、鏡の中の僕は同じ顔をしている。';
+if(clueCount()>=7)sub+='\n全部思い出した。廊下の玄関へ行こう。';
+$('journalSub').textContent=sub;
+const box=$('journalItems');box.innerHTML='';
+for(const [k,v] of Object.entries(labels)){
+const b=document.createElement('button');b.className='jitem';
+b.textContent=(found[k]?'✓ ':'・ ')+v+(found[k]?'　（絵と記録を見る）':'');
+b.disabled=!found[k];
+b.addEventListener('click',()=>{const it=items.find(i=>i.id===k);
+$('journalList').style.display='none';if(it)showClueArt(it,null)});
+box.appendChild(b)}
+$('journalList').style.display='flex'});
+$('journalClose').addEventListener('click',()=>{$('journalList').style.display='none';sfx('click')});
 const dark=document.createElement('canvas');dark.width=W;dark.height=H;
 const lanterns=[[205,158],[512,72],[472,452]];
 let rainDrops=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:260+Math.random()*220}));
@@ -337,10 +347,21 @@ ctx.save();
 if(shake>0){ctx.translate((Math.random()-.5)*shake*.25,(Math.random()-.5)*shake*.25);shake--}
 ctx.imageSmoothingEnabled=true;
 ctx.drawImage(mapImg,0,0,W,H);
+drawFurniture(now||0);
 ctx.imageSmoothingEnabled=false;
 const cellW=heroImg.naturalWidth/3,cellH=heroImg.naturalHeight/4;
 ctx.drawImage(heroImg,frame*cellW,facing*cellH,cellW,cellH,
 Math.round(player.x-PLAYER_W/2),Math.round(player.y-PLAYER_H),PLAYER_W,PLAYER_H);
+if(found.mirror&&!ending){
+const cx=player.x+(facing===2?34:facing===3?-34:26),cy=player.y+4;
+ctx.fillStyle='rgba(5,5,10,.55)';
+ctx.beginPath();ctx.ellipse(cx,cy-7,13,8,0,0,7);ctx.fill();
+ctx.beginPath();ctx.arc(cx+11,cy-13,6.5,0,7);ctx.fill();
+ctx.beginPath();ctx.moveTo(cx+6,cy-18);ctx.lineTo(cx+8,cy-25);ctx.lineTo(cx+11,cy-18);ctx.fill();
+ctx.beginPath();ctx.moveTo(cx+12,cy-18);ctx.lineTo(cx+15,cy-25);ctx.lineTo(cx+17,cy-17);ctx.fill();
+ctx.strokeStyle='rgba(5,5,10,.55)';ctx.lineWidth=3.4;ctx.beginPath();
+ctx.moveTo(cx-12,cy-9);ctx.quadraticCurveTo(cx-22,cy-16,cx-19,cy-26);ctx.stroke();
+}
 const dg=dark.getContext('2d');
 const depth=.34+clueCount()*.03+(finalStage?.12:0);
 dg.clearRect(0,0,W,H);
@@ -407,8 +428,8 @@ if('serviceWorker'in navigator){
  let reloaded=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   if(reloaded)return;reloaded=true;location.reload()});
- addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=30',{updateViaCache:'none'})
+ addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=31',{updateViaCache:'none'})
   .then(r=>r.update()).catch(()=>{}));
 }
 })();
-</script><script src="sound.js?v=8"></script></body></html>
+</script><script src="sound.js?v=9"></script></body></html>
