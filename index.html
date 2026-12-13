@@ -37,13 +37,14 @@ function closeDialog(){if(!dialog)return;dialog.index++;if(dialog.index>=dialog.
 $('dialog').addEventListener('pointerdown',e=>{e.stopPropagation();closeDialog()});
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1500)}
 function canStand(x,y){if(!maskData)return true;const points=[[-8,2],[0,2],[8,2],[0,-3]];for(const [ox,oy] of points){const mx=Math.max(0,Math.min(415,Math.floor((x+ox)/2))),my=Math.max(0,Math.min(319,Math.floor((y+oy)/2)));if(maskData[(my*416+mx)*4]<128)return false;}return true}
-function move(dx,dy,dt){if(!started||dialog||ending)return;const oldX=player.x,oldY=player.y;let nx=oldX+dx*112*dt,ny=oldY+dy*112*dt;
- // Door openings in the collision artwork connect the two upper rooms to the central corridor.
- if(dx===0&&dy>0&&oldY<270&&ny>=270&&oldX>278&&oldX<322){ny=315;toast('廊下に出た');}
- else if(dx===0&&dy<0&&oldY>=315&&ny<315&&oldX>278&&oldX<322){ny=260;toast('リビングに入った');}
- else if(dx===0&&dy>0&&oldY<270&&ny>=270&&oldX>458&&oldX<502){ny=315;toast('廊下に出た');}
- else if(dx===0&&dy<0&&oldY>=315&&ny<315&&oldX>458&&oldX<502){ny=260;toast('寝室に入った');}
- if(canStand(nx,ny)){player.x=nx;player.y=ny;}
+function move(dx,dy,dt){if(!started||dialog||ending)return;const oldX=player.x,oldY=player.y;let nx=oldX+dx*125*dt,ny=oldY+dy*125*dt;
+ // Upper-room doors are horizontal openings from the central passage.
+ // Snap just inside each room so the collision mask cannot trap the player on the threshold.
+ let enteredRoom=false;
+ if(dx<0&&oldX>=360&&nx<360&&oldY>130&&oldY<230){nx=350;enteredRoom=true;toast('書斎に入った');}
+ else if(dx>0&&oldX<=470&&nx>470&&oldY>130&&oldY<230){nx=482;enteredRoom=true;toast('寝室に入った');}
+ if(enteredRoom){player.x=nx;player.y=oldY;}
+ else if(canStand(nx,ny)){player.x=nx;player.y=ny;}
  else if(canStand(nx,oldY))player.x=nx;
  else if(canStand(oldX,ny))player.y=ny;
  if(player.x!==oldX||player.y!==oldY){facing=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);walkDist+=Math.hypot(player.x-oldX,player.y-oldY);frame=Math.floor(performance.now()/150)%2+1;if(walkDist>25){walkDist=0;window.dispatchEvent(new Event('game-step'))}}
@@ -61,6 +62,6 @@ window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();dirs[
 $('start').addEventListener('click',()=>{started=true;$('title').style.display='none';show(['……目が覚めた。雨の音がする。','ここは、姉のナツと黒猫のクロと暮らしていた家だ。','二人の姿が見当たらない。どうしてだろう。','家の中に残された七つの手がかりを探そう。すべて見つければ、あの夜のことを思い出せるはずだ。'],'');});
 function loaded(){ready++;if(ready===3){const mc=document.createElement('canvas');mc.width=416;mc.height=320;const mg=mc.getContext('2d',{willReadFrequently:true});mg.drawImage(maskImg,0,0,416,320);maskData=mg.getImageData(0,0,416,320).data;draw()}}
 mapImg.onload=loaded;heroImg.onload=loaded;maskImg.onload=loaded;mapImg.onerror=()=>toast('マップ画像を読み込めません');heroImg.onerror=()=>toast('主人公画像を読み込めません');maskImg.onerror=()=>toast('当たり判定を読み込めません');
-requestAnimationFrame(loop);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=24').catch(()=>{}));
+requestAnimationFrame(loop);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=25').catch(()=>{}));
 })();
 </script><script src="sound.js?v=3"></script></body></html>
