@@ -1,67 +1,285 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#211912"><title>ゆめのあとさき</title><link rel="manifest" href="manifest.webmanifest">
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17110c"><title>ゆめのあとさき</title>
+<link rel="manifest" href="manifest.webmanifest">
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100d0b;color:#f4e5cf;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;touch-action:none}#app{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;background:radial-gradient(ellipse at center,#493324,#100d0b 82%)}#hud{width:min(96vw,760px);display:flex;justify-content:space-between;align-items:center;color:#dfbd92;font-size:12px;letter-spacing:.1em}#hud b{color:#ffebcf;font-size:13px}#frame{width:min(96vw,760px);aspect-ratio:1.3;position:relative;overflow:hidden;border:4px solid #765239;background:#201610;box-shadow:0 12px 38px #000c}canvas{width:100%;height:100%;display:block;image-rendering:auto}#toast{position:absolute;top:7px;left:0;right:0;text-align:center;font-size:12px;color:#ffe4bd;text-shadow:1px 2px #000;pointer-events:none;opacity:0;transition:opacity .2s}#dialog{display:none;position:absolute;left:3%;right:3%;bottom:3%;padding:12px 14px;background:#17110ff2;border:2px solid #c69a68;box-shadow:0 0 0 2px #1b120c;border-radius:3px;z-index:3}#speaker{font-size:11px;letter-spacing:.15em;color:#e5b77c;margin-bottom:5px}#msg{font-size:13px;line-height:1.7;white-space:pre-wrap}#next{font-size:10px;text-align:right;color:#d9ae7c;margin-top:5px}#controls{width:min(96vw,760px);display:flex;align-items:center;justify-content:space-between;gap:8px}#pad{display:grid;grid-template-columns:44px 44px 44px;grid-template-rows:39px 39px 39px;gap:3px}.btn{border:1px solid #a17b55;background:#493327;color:#f8e8d2;border-radius:7px;font-size:19px;box-shadow:inset 0 1px #fff2;touch-action:none;user-select:none;-webkit-user-select:none}.btn:active,.btn.held{background:#80583d}#pad .blank{visibility:hidden}#actions{display:flex;gap:6px;align-items:center}#actions .btn{font-size:12px;padding:10px 12px}#act{height:72px;width:72px;border-radius:50%;font-size:15px;background:#785039;border:2px solid #d1a16b}#title,#ending{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:#120e0ded;flex-direction:column;z-index:4}#title h1{font-size:clamp(24px,6vw,40px);letter-spacing:.24em;font-weight:500;margin:0 0 10px;text-shadow:3px 3px #71452f}#title p{font-size:12px;line-height:1.9;color:#d4b99a}#start,#restart{margin-top:14px;padding:11px 28px;background:#805638;color:#fff0d8;border:1px solid #d5a879;border-radius:2px;font-size:14px}#ending{display:none;background:#080707f7;font-size:13px;line-height:2.1;z-index:5}#hint{font-size:10px;color:#c7a984;text-align:center;width:min(96vw,760px)}@media(min-width:700px){#controls{justify-content:center;gap:100px}#pad{transform:scale(1.08)}}
-</style></head><body><main id="app"><div id="hud"><b>ゆめのあとさき</b><span id="room">台所</span><span id="clues">手がかり 0 / 7</span></div><div id="frame"><canvas id="c" width="832" height="640"></canvas><div id="toast"></div><div id="dialog"><div id="speaker"></div><div id="msg"></div><div id="next">タップして続ける ▸</div></div><section id="title"><h1>ゆめのあとさき</h1><p>雨の夜。少年は、誰もいない家で目を覚ました。<br>姉の「ナツ」と黒猫の「クロ」がいない。<br>止まった時計が示す夜の記憶をたどろう。</p><button id="start">探索を始める</button></section><section id="ending"></section></div><div id="controls"><div id="pad"><button class="btn blank"></button><button class="btn" data-dir="up">▲</button><button class="btn blank"></button><button class="btn" data-dir="left">◀</button><button class="btn" data-dir="down">▼</button><button class="btn" data-dir="right">▶</button><button class="btn blank"></button><button class="btn blank"></button><button class="btn blank"></button></div><div id="actions"><button class="btn" id="journal">手帳</button><button class="btn" id="inspect">調べる</button><button class="btn" id="act">決定</button></div></div><div id="hint">矢印キー / WASD または画面の方向ボタンで移動　・　家具の近くで「調べる」</div></main>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d0a08;color:#f4e5cf;font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",sans-serif;touch-action:none}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px;background:radial-gradient(ellipse at center,#3d2a1c,#0d0a08 82%)}
+#hud{width:min(96vw,760px);display:flex;justify-content:space-between;align-items:center;gap:8px;color:#dfbd92;font-size:12px;letter-spacing:.1em}
+#hud b{color:#ffebcf;font-size:13px}
+#vol{display:flex;align-items:center;gap:5px;font-size:11px}
+#vol input{width:74px;accent-color:#c69a68}
+#frame{width:min(96vw,760px);aspect-ratio:1.3;position:relative;overflow:hidden;border:4px solid #6d4c2f;background:#1c130c;box-shadow:0 12px 38px #000c}
+canvas{width:100%;height:100%;display:block}
+#toast{position:absolute;top:9px;left:0;right:0;text-align:center;font-size:12px;letter-spacing:.12em;color:#ffe4bd;text-shadow:1px 2px #000;pointer-events:none;opacity:0;transition:opacity.25s;z-index:6}
+#prompt{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);padding:5px 12px;border:1px solid #c69a68;border-radius:14px;background:#17110fd9;color:#ffe4bd;font-size:12px;letter-spacing:.1em;pointer-events:none;opacity:0;transition:opacity.2s;z-index:6}
+#dialog{display:none;position:absolute;left:3%;right:3%;bottom:3%;padding:13px 15px;background:#14100df5;border:2px solid #b98f5e;box-shadow:0 0 0 2px #1b120c,0 8px 24px #000a;border-radius:3px;z-index:7;cursor:pointer}
+#speaker{font-size:11px;letter-spacing:.18em;color:#e5b77c;margin-bottom:5px}
+#msg{font-size:14px;line-height:1.75;white-space:pre-wrap;min-height:3.5em}
+#next{font-size:10px;text-align:right;color:#d9ae7c;margin-top:5px}
+#controls{width:min(96vw,760px);display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pad{display:grid;grid-template-columns:46px 46px 46px;grid-template-rows:41px 41px 41px;gap:3px}
+.btn{border:1px solid #9a7350;background:#42301f;color:#f8e8d2;border-radius:7px;font-size:19px;box-shadow:inset 0 1px #fff2;touch-action:none;user-select:none;-webkit-user-select:none}
+.btn:active,.btn.held{background:#7a5433}
+#pad.blank{visibility:hidden}
+#actions{display:flex;gap:6px;align-items:center}
+#actions.btn{font-size:12px;padding:10px 11px}
+#act{height:74px;width:74px;border-radius:50%;font-size:15px;background:#6f482b;border:2px solid #d1a16b}
+#title,#ending{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(ellipse at center,#1d150fee,#0a0806f5);flex-direction:column;z-index:8}
+#title h1{font-size:clamp(26px,6vw,42px);letter-spacing:.3em;font-weight:500;margin:0 0 12px;text-shadow:3px 3px #5e3a22}
+#title p{font-size:12.5px;line-height:2;color:#d8bc9c}
+#start,#restart{margin-top:16px;padding:12px 30px;background:#7a5230;color:#fff0d8;border:1px solid #d5a879;border-radius:2px;font-size:14px;letter-spacing:.15em}
+#ending{display:none;background:#070606f8;font-size:13.5px;line-height:2.15;z-index:9;overflow-y:auto}
+#hint{font-size:10px;color:#bfa07c;text-align:center;width:min(96vw,760px)}
+@media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
+</style></head><body>
+<main id="app">
+<div id="hud"><b>ゆめのあとさき</b><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
+<label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
+<div id="frame">
+<canvas id="c" width="832" height="640"></canvas>
+<div id="toast"></div><div id="prompt">調べる</div>
+<div id="dialog"><div id="speaker"></div><div id="msg"></div><div id="next">タップして続ける ▸</div></div>
+<section id="title"><h1>ゆめのあとさき</h1>
+<p>雨の夜。少年ソウタは、誰もいない家で目を覚ました。<br>
+姉の「ナツ」と黒猫の「クロ」がいない。<br>
+午前2時17分で止まった時計と、七つの手がかりをたどろう。</p>
+<button id="start">探索を始める</button></section>
+<section id="ending"></section>
+</div>
+<div id="controls">
+<div id="pad">
+<button class="btn blank"></button><button class="btn" data-dir="up" aria-label="上">▲</button><button class="btn blank"></button>
+<button class="btn" data-dir="left" aria-label="左">◀</button><button class="btn" data-dir="down" aria-label="下">▼</button><button class="btn" data-dir="right" aria-label="右">▶</button>
+<button class="btn blank"></button><button class="btn blank"></button><button class="btn blank"></button>
+</div>
+<div id="actions">
+<button class="btn" id="journal">手帳</button>
+<button class="btn" id="run">走る</button>
+<button class="btn" id="inspect">調べる</button>
+<button class="btn" id="act">決定</button>
+</div></div>
+<div id="hint">矢印キー / WASD または方向ボタンで移動　・　Shift / 「走る」長押しで早歩き　・　家具の近くで「調べる」</div>
+</main>
 <script>
 (()=>{'use strict';
-const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d');
 const W=832,H=640;
 const mapImg=new Image(),heroImg=new Image(),maskImg=new Image();
-mapImg.src='./assets/map.webp';heroImg.src='./assets/hero.webp';maskImg.src='./assets/collision.png';
-let maskData=null,ready=0,started=false,dialog=null,found={},facing=0,frame=0,walkDist=0,lastStep=0,ending=false;
+mapImg.src='./assets/map.webp';heroImg.src='./assets/hero.webp';maskImg.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaAAAAFACAAAAADfGfcHAAADbElEQVR4nO3dy5KaQABAUSY1///LZJNFKmF4CMhFztnMxhqRSyu0gMMAAAAAAAAAAAAAAMMwDF9XL8DnGYd1q3X883f+sd8vPPvRWceJ/zf5KscHblC/rl4A5gkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUt/W0q3OMyw95KiMo7rURZIt/m8lAkfV//mL89Ay7z189btG9xcUJFCdQnEBxAsUJFNeYSdhgzw7sHa/+MoLiBIoTKE6guLsFikwTvs/t9uJ2uWHeu42gxxEoTqC4/Z9B2w7Pb/gpcC0jKE6gOIHiBIoTKE6gOIHiBIoTKO5Zs9nX+Wm+ZXFmxQiKEyhOoDiB4gSKEyhOoDiB4gSKEyhOoDiB4kyWXmvxpDUjKE6gOIHi9n8GOZn3VEZQnEBxAsXdLdAd70WxiwPVKaEdn8lAC5tpaPE/393e4h5HoDiB4l7ZSThqT8pn2Qr24t7jn41x/TbuLS5OoDiB4gSKEyhOoDiB4gSKEyiuPpPw3yH318NmiIygOIHiBIoTKE6gOIHiBIoTKE6gOIHiBIoTKE6gOIHiBIoTKE6gOIHiJr/yftaXylf4ew3Pn0h/u4ty92w821/s2mc7bzV6i4sTKE6gOIHiBIoTKE6gOIHiBIoTKE6gOIHiVs3ymd0+yYq1bwTFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcW+46+/sbTB2Pv/SLTYOeHmLd/E4dxUaQXECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkU98oX6if91sbsonzO73tsXONGUJxAcQLFCRQnUNz31QtwvKPO9GzsOBpBcQLFCRQnUJxAcQLFCRQnUFzoQLVxYFhjBMUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsWFrm44ymddJWEExQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJxAAAAAAAAAAAAAAAAAAAAAAAMz7DQw0Jg9IjBe3AAAAAElFTkSuQmCC'; // fixed connected collision mask, embedded so it always matches this build
+let maskData=null,ready=0,started=false,dialog=null,found={},facing=0,frame=0,walkDist=0,ending=false;
+let vel={x:0,y:0},running=false,flicker=0,shake=0,eventStage=0,finalStage=false;
 const player={x:400,y:455};
 const PLAYER_W=64,PLAYER_H=64;
 const dirs={up:false,down:false,left:false,right:false};
+const audio=()=>window.GameAudio||null;
+const sfx=n=>{const a=audio();if(a)a.play(n)};
 const items=[
- {id:'shelf',name:'飾り棚',x:135,y:75,area:'living',lines:['本や古い写真が並んでいる。','写真の裏に「うちに来た日」と書かれている。']},
- {id:'sofa',name:'ソファ',x:150,y:220,area:'living',lines:['クッションがひとつ床に落ちている。','座面に、爪で引っかいたような細い跡がある。']},
- {id:'phone',name:'スマートフォン',x:300,y:220,area:'living',clue:true,lines:['画面は割れている。ナツからの未読メッセージが一件。','「ソウタ、クロを見つけたよ。あの場所で待ってる。雨が強くなる前に帰っておいで」']},
- {id:'photo',name:'写真立て',x:255,y:85,area:'living',clue:true,lines:['姉のナツと、自分。そして黒猫のクロ。三人で笑っている写真だ。','写真の裏には「クロが家族になった日」と書かれている。']},
- {id:'bed',name:'ベッド',x:565,y:175,area:'bedroom',lines:['枕が二つ。片方だけ、きれいに整えられている。']},
- {id:'wardrobe',name:'クローゼット',x:670,y:100,area:'bedroom',lines:['二人分の服が並んでいる。','片方だけ、長い間使われていないようだ。']},
- {id:'diary',name:'日記帳',x:700,y:220,area:'bedroom',clue:true,lines:['「クロがごはんを食べなくなって三日。ナツは病院へ連れていくと言っていた」','「ソウタには、まだ本当のことを話せない。あの夜のことを覚えていないから」']},
- {id:'mirror',name:'姿見',x:490,y:240,area:'bedroom',clue:true,lines:['鏡はひどく曇っている。指でぬぐうと、そこに映ったのは今の自分ではない。','濡れた服。泥だらけの手。記憶の底に沈んでいた、あの夜の自分だ。']},
- {id:'sink',name:'流し台',x:130,y:510,area:'kitchen',lines:['洗い物が積まれている。','皿の一枚に、乾いた赤茶色の汚れがある。']},
- {id:'bowl',name:'床の器',x:285,y:500,area:'kitchen',clue:true,lines:['クロの水入れ。底には、乾いた水滴の輪だけが残っている。','最後に水を替えたのは、あの雨の夜だった。']},
- {id:'table',name:'食卓',x:420,y:420,area:'kitchen',lines:['テーブルの上に、冷めた紅茶。','コースターは二人分ある。']},
- {id:'fridge',name:'冷蔵庫',x:735,y:500,area:'kitchen',clue:true,lines:['奥に、クロの好きだったパウチが一つ。未開封のまま残っている。','袋の裏にナツの字で「帰ってきたら、みんなで食べよう」と書かれている。']},
- {id:'stove',name:'コンロ',x:565,y:510,area:'kitchen',lines:['鍋の中身は乾ききっている。','最後に火を使ったのは、いつだろう。']},
- {id:'clock',name:'壁掛け時計',x:340,y:85,area:'living',clue:true,lines:['針は午前2時17分で止まっている。','その時刻に、雨音の向こうから小さな鈴の音が聞こえた気がする。']}
+{id:'shelf',name:'飾り棚',x:135,y:75,area:'living',lines:['本や古い写真が並んでいる。','写真の裏に「うちに来た日」と書かれている。']},
+{id:'sofa',name:'ソファ',x:150,y:220,area:'living',lines:['クッションがひとつ床に落ちている。','座面に、爪で引っかいたような細い跡がある。']},
+{id:'plant',name:'観葉植物',x:105,y:120,area:'living',lines:['葉の先が少し枯れている。','クロがよく、この鉢の影で昼寝をしていた。']},
+{id:'phone',name:'スマートフォン',x:300,y:220,area:'living',clue:true,lines:()=>found.clock
+?['割れた画面に、ナツからの未読メッセージ。','「ソウタ、クロを見つけたよ。あの場所で待ってる。雨が強くなる前に帰っておいで」','送信時刻は、午前2時17分。時計が止まった時刻と同じだ。']
+:['画面は割れている。ナツからの未読メッセージが一件。','「ソウタ、クロを見つけたよ。あの場所で待ってる。雨が強くなる前に帰っておいで」']},
+{id:'photo',name:'写真立て',x:255,y:85,area:'living',clue:true,lines:['姉のナツと、自分。そして黒猫のクロ。三人で笑っている写真だ。','写真の裏には「クロが家族になった日」と書かれている。']},
+{id:'clock',name:'壁掛け時計',x:340,y:85,area:'living',clue:true,lines:()=>found.diary
+?['針は午前2時17分で止まっている。','日記にあった「あの夜」。この時刻に、何かが終わって、何かが始まった。']
+:['針は午前2時17分で止まっている。','その時刻に、雨音の向こうから小さな鈴の音が聞こえた気がする。']},
+{id:'bed',name:'ベッド',x:565,y:175,area:'bedroom',lines:['枕が二つ。片方だけ、きれいに整えられている。']},
+{id:'wardrobe',name:'クローゼット',x:670,y:100,area:'bedroom',lines:['二人分の服が並んでいる。','片方だけ、長い間使われていないようだ。']},
+{id:'diary',name:'日記帳',x:700,y:220,area:'bedroom',clue:true,lines:['「クロがごはんを食べなくなって三日。ナツは病院へ連れていくと言っていた」','「ソウタには、まだ本当のことを話せない。あの夜のことを覚えていないから」']},
+{id:'mirror',name:'姿見',x:490,y:240,area:'bedroom',clue:true,lines:()=>found.diary
+?['鏡はひどく曇っている。指でぬぐうと、そこに映ったのは今の自分ではない。','濡れた服。泥だらけの手。日記の「あの夜」にいた、自分だ。']
+:['鏡はひどく曇っている。指でぬぐうと、そこに映ったのは今の自分ではない。','濡れた服。泥だらけの手。記憶の底に沈んでいた、あの夜の自分だ。']},
+{id:'window',name:'窓',x:735,y:130,area:'bedroom',lines:['雨粒が窓を伝っている。外は真っ暗で、街灯の光も見えない。','この家だけが、夜の中に取り残されているみたいだ。']},
+{id:'hallrug',name:'廊下のラグ',x:410,y:340,area:'hall',lines:['ラグの端が、少しだけめくれている。','クロが走り回った跡みたいに。']},
+{id:'sink',name:'流し台',x:130,y:510,area:'kitchen',lines:['洗い物が積まれている。','皿の一枚に、乾いた赤茶色の汚れがある。']},
+{id:'bowl',name:'床の器',x:285,y:500,area:'kitchen',clue:true,lines:['クロの水入れ。底には、乾いた水滴の輪だけが残っている。','最後に水を替えたのは、あの雨の夜だった。']},
+{id:'table',name:'食卓',x:420,y:420,area:'kitchen',lines:['テーブルの上に、冷めた紅茶。','コースターは二人分ある。']},
+{id:'fridge',name:'冷蔵庫',x:735,y:500,area:'kitchen',clue:true,lines:['奥に、クロの好きだったパウチが一つ。未開封のまま残っている。','袋の裏にナツの字で「帰ってきたら、みんなで食べよう」と書かれている。']},
+{id:'stove',name:'コンロ',x:565,y:510,area:'kitchen',lines:['鍋の中身は乾ききっている。','最後に火を使ったのは、いつだろう。']}
 ];
+const clueCount=()=>Object.keys(found).length;
 function area(){if(player.y<285&&player.x<390)return'living';if(player.y<315&&player.x>455)return'bedroom';if(player.y<350)return'hall';return'kitchen'}
 function roomName(){return({living:'リビング',bedroom:'寝室',hall:'廊下',kitchen:'キッチン'})[area()]}
-function updateHud(){$('room').textContent=roomName();$('clues').textContent='手がかり '+Object.keys(found).length+' / 7'}
-function show(lines,speaker='調査メモ'){dialog={lines,index:0};$('speaker').textContent=speaker;$('msg').textContent=lines[0];$('dialog').style.display='block'}
-function closeDialog(){if(!dialog)return;dialog.index++;if(dialog.index>=dialog.lines.length){dialog=null;$('dialog').style.display='none';checkEnding()}else $('msg').textContent=dialog.lines[dialog.index]}
-$('dialog').addEventListener('pointerdown',e=>{e.stopPropagation();closeDialog()});
-function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1500)}
-function canStand(x,y){if(!maskData)return true;const points=[[-8,2],[0,2],[8,2],[0,-3]];for(const [ox,oy] of points){const mx=Math.max(0,Math.min(415,Math.floor((x+ox)/2))),my=Math.max(0,Math.min(319,Math.floor((y+oy)/2)));if(maskData[(my*416+mx)*4]<128)return false;}return true}
-function move(dx,dy,dt){if(!started||dialog||ending)return;const oldX=player.x,oldY=player.y;let nx=oldX+dx*125*dt,ny=oldY+dy*125*dt;
- // Upper-room doors are horizontal openings from the central passage.
- // Snap just inside each room so the collision mask cannot trap the player on the threshold.
- let enteredRoom=false;
- if(dx<0&&oldX>=360&&nx<360&&oldY>130&&oldY<230){nx=350;enteredRoom=true;toast('書斎に入った');}
- else if(dx>0&&oldX<=470&&nx>470&&oldY>130&&oldY<230){nx=482;enteredRoom=true;toast('寝室に入った');}
- if(enteredRoom){player.x=nx;player.y=oldY;}
- else if(canStand(nx,ny)){player.x=nx;player.y=ny;}
- else if(canStand(nx,oldY))player.x=nx;
- else if(canStand(oldX,ny))player.y=ny;
- if(player.x!==oldX||player.y!==oldY){facing=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);walkDist+=Math.hypot(player.x-oldX,player.y-oldY);frame=Math.floor(performance.now()/150)%2+1;if(walkDist>25){walkDist=0;window.dispatchEvent(new Event('game-step'))}}
- updateHud();
+function updateHud(){$('room').textContent=roomName();$('clues').textContent='手がかり '+clueCount()+' / 7'}
+let typeTimer=null,typeFull='';
+function show(lines,speaker='調査メモ',onDone=null){dialog={lines,index:0,onDone};$('speaker').textContent=speaker;$('dialog').style.display='block';typeLine(lines[0])}
+function typeLine(text){typeFull=text;const el=$('msg');el.textContent='';clearInterval(typeTimer);let i=0;
+typeTimer=setInterval(()=>{i++;el.textContent=text.slice(0,i);if(i>=text.length)clearInterval(typeTimer)},24)}
+function advanceDialog(){if(!dialog)return;
+if($('msg').textContent.length<typeFull.length){clearInterval(typeTimer);$('msg').textContent=typeFull;return}
+sfx('click');dialog.index++;
+if(dialog.index>=dialog.lines.length){const cb=dialog.onDone;dialog=null;$('dialog').style.display='none';if(cb)cb();else afterDialog()}
+else typeLine(dialog.lines[dialog.index])}
+$('dialog').addEventListener('pointerdown',e=>{e.stopPropagation();advanceDialog()});
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1800)}
+function afterDialog(){
+const n=clueCount();
+if(n>=7&&!finalStage){finalStage=true;startFinale();return}
+if(n>=5&&eventStage<3){eventStage=3;flicker=90;sfx('bell');
+setTimeout(()=>{if(!dialog)show(['——ちりん。','鈴の音。今度は、はっきり聞こえた。','クロ？　どこにいるの。'],'ソウタ')},600);return}
+if(n>=3&&eventStage<2){eventStage=2;flicker=70;sfx('creak');
+setTimeout(()=>{if(!dialog)show(['家が、きしんだ。','誰もいないはずの寝室の方から、物音がした気がする。'],'ソウタ')},600);return}
+if(n>=1&&eventStage<1){eventStage=1;sfx('creak');
+setTimeout(()=>{if(!dialog)show(['雨音が、少しだけ遠くなった。','時計の針は、やっぱり動いていない。'],'ソウタ')},600)}
 }
-function inspect(){if(dialog){closeDialog();return}const a=area();let nearest=null,dist=1e9;for(const it of items){if(it.area!==a)continue;const d=Math.hypot(player.x-it.x,player.y-it.y);if(d<dist){dist=d;nearest=it}}if(nearest&&dist<88){if(nearest.clue&&!found[nearest.id]){found[nearest.id]=true;toast('手がかりを記録した');}show([nearest.name+'。',...nearest.lines, ...(nearest.clue?['手帳に記録した。']:[]) ]);updateHud();return}show(['近くに調べられるものはない。'],'');}
-$('inspect').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});$('act').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
-$('journal').addEventListener('pointerdown',()=>{const labels={phone:'ナツからのメッセージ',photo:'クロを迎えた日の写真',diary:'ナツの日記',mirror:'鏡に映った雨の夜',bowl:'クロの水入れ',fridge:'食べられなかったパウチ',clock:'午前2時17分で止まった時計'};const lines=['【ソウタの手帳】','見つけた手がかり：'+Object.keys(found).length+' / 7'];for(const [k,v] of Object.entries(labels))lines.push((found[k]?'✓ ':'・ ')+v);show(lines,'手帳')});
-function checkEnding(){if(Object.keys(found).length>=7&&!ending){ending=true;$('ending').style.display='flex';$('ending').innerHTML='<div style="max-width:310px"><div style="letter-spacing:.3em;color:#c79b6b;font-size:11px">THE LAST MEMORY</div><h2 style="font-weight:500;letter-spacing:.2em">ゆめのあとさき</h2><p>七つの記憶が、ひとつにつながった。</p><p>あの夜、クロの鈴の音を追って、<br>ソウタは雨の中へ飛び出した。<br>ナツは追いかけ、何度も名前を呼んだ。</p><p>けれど、ソウタは振り返らなかった。<br>その先で何があったのか——<br>記憶は、まだ雨音に隠れている。</p><p>気づけば、ソウタは家の玄関に立っていた。<br>濡れた靴も、冷えた手も、もうない。<br>ここはあの夜を繰り返す夢だった。</p><p>扉の向こうから、懐かしい声がする。</p><p style="color:#c99a6d">「おかえり、ソウタ」</p><p>ソウタは、初めて自分から答えた。</p><p style="color:#e8c69d">「ただいま」</p><button id="restart">最初から遊ぶ</button></div>';$('restart').onclick=()=>location.reload()}}
-function draw(){if(!mapImg.complete||!heroImg.complete)return;ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.drawImage(mapImg,0,0,W,H);const glow=ctx.createRadialGradient(player.x,player.y-24,2,player.x,player.y-24,78);glow.addColorStop(0,'rgba(255,198,115,.10)');glow.addColorStop(1,'rgba(20,10,4,0)');ctx.fillStyle=glow;ctx.fillRect(player.x-80,player.y-100,160,160);ctx.imageSmoothingEnabled=false;const cellW=heroImg.naturalWidth/3,cellH=heroImg.naturalHeight/4;const srcX=frame*cellW,srcY=facing*cellH;ctx.drawImage(heroImg,srcX,srcY,cellW,cellH,Math.round(player.x-PLAYER_W/2),Math.round(player.y-PLAYER_H),PLAYER_W,PLAYER_H);}
-let last=0;function loop(now){const dt=Math.min(.04,(now-last)/1000||0);last=now;if(started&&!dialog){let dx=(dirs.right?1:0)-(dirs.left?1:0),dy=(dirs.down?1:0)-(dirs.up?1:0);if(dx&&dy){dx*=.7071;dy*=.7071}if(dx||dy)move(dx,dy,dt);else frame=0;}draw();requestAnimationFrame(loop)}
-document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;const down=e=>{e.preventDefault();dirs[d]=true;b.classList.add('held');b.setPointerCapture?.(e.pointerId)};const up=()=>{dirs[d]=false;b.classList.remove('held')};b.addEventListener('pointerdown',down);['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
+function startFinale(){
+flicker=140;shake=26;sfx('bell');
+show(['——ちりん。','鈴の音が、玄関の方から聞こえる。','思い出した。あの夜、クロを追って雨の中へ飛び出したこと。','ナツが名前を呼ぶ声。振り返らなかったこと。','ここは、あの夜を繰り返す夢だったんだ。'],'ソウタ',()=>{
+sfx('door');
+show(['扉の向こうから、懐かしい声がする。'],'',()=>{
+show(['「おかえり、ソウタ」'],'ナツ',()=>{
+show(['「ただいま」'],'ソウタ',showEnding)})})})}
+function showEnding(){if(ending)return;ending=true;const el=$('ending');el.style.display='flex';
+el.innerHTML='<div style="max-width:330px"><div style="letter-spacing:.3em;color:#c79b6b;font-size:11px">THE LAST MEMORY</div>'
++'<h2 style="font-weight:500;letter-spacing:.25em">ゆめのあとさき</h2>'
++'<p>七つの記憶が、ひとつにつながった。</p>'
++'<p>あの夜、クロの鈴の音を追って、<br>ソウタは雨の中へ飛び出した。<br>ナツは追いかけ、何度も名前を呼んだ。</p>'
++'<p>けれど、ソウタは振り返らなかった。<br>その先で何があったのか——<br>記憶は、まだ雨音に隠れている。</p>'
++'<p>気づけば、ソウタは家の玄関に立っていた。<br>濡れた靴も、冷えた手も、もうない。<br>ここはあの夜を繰り返す夢だった。</p>'
++'<p>扉の向こうから、懐かしい声がする。</p>'
++'<p style="color:#c99a6d">「おかえり、ソウタ」</p>'
++'<p>ソウタは、初めて自分から答えた。</p>'
++'<p style="color:#e8c69d">「ただいま」</p>'
++'<button id="restart">最初から遊ぶ</button></div>';
+$('restart').onclick=()=>location.reload()}
+function canStand(x,y){if(!maskData)return true;
+const points=[[-8,2],[0,2],[8,2],[0,-3]];
+for(const [ox,oy] of points){
+const mx=Math.max(0,Math.min(415,Math.floor((x+ox)/2)));
+const my=Math.max(0,Math.min(319,Math.floor((y+oy)/2)));
+if(maskData[(my*416+mx)*4]<128)return false}
+return true}
+function move(dt){
+if(!started||dialog||ending)return;
+let dx=(dirs.right?1:0)-(dirs.left?1:0),dy=(dirs.down?1:0)-(dirs.up?1:0);
+if(dx&&dy){dx*=.7071;dy*=.7071}
+const speed=running?185:125;
+vel.x+=(dx*speed-vel.x)*Math.min(1,dt*14);
+vel.y+=(dy*speed-vel.y)*Math.min(1,dt*14);
+if(Math.abs(vel.x)<2&&!dx)vel.x=0;
+if(Math.abs(vel.y)<2&&!dy)vel.y=0;
+const oldX=player.x,oldY=player.y;
+const nx=oldX+vel.x*dt,ny=oldY+vel.y*dt;
+if(canStand(nx,ny)){player.x=nx;player.y=ny}
+else if(canStand(nx,oldY)){player.x=nx;vel.y=0}
+else if(canStand(oldX,ny)){player.y=ny;vel.x=0}
+else{vel.x=0;vel.y=0}
+const moved=Math.hypot(player.x-oldX,player.y-oldY);
+if(moved>0.01){
+facing=Math.abs(vel.x)>Math.abs(vel.y)?(vel.x<0?2:3):(vel.y<0?1:0);
+walkDist+=moved;frame=Math.floor(performance.now()/(running?110:160))%2+1;
+if(walkDist>(running?34:26)){walkDist=0;const a=audio();if(a)a.footstep(area(),running)}
+}else frame=0;
+updateHud();updatePrompt();
+}
+function nearestItem(){const a=area();let nearest=null,dist=1e9;
+for(const it of items){if(it.area!==a)continue;const d=Math.hypot(player.x-it.x,player.y-it.y);
+if(d<dist){dist=d;nearest=it}}
+return{nearest,dist}}
+function updatePrompt(){const{nearest,dist}=nearestItem();
+const el=$('prompt');
+if(started&&!dialog&&nearest&&dist<88){el.textContent=nearest.name+'を調べる';el.style.opacity=1}
+else el.style.opacity=0}
+function inspect(){
+if(dialog){advanceDialog();return}
+if(!started||ending)return;
+const{nearest,dist}=nearestItem();
+if(nearest&&dist<88){
+const isNew=nearest.clue&&!found[nearest.id];
+if(isNew){found[nearest.id]=true;sfx('item');toast('手がかりを記録した　'+clueCount()+' / 7')}
+else sfx('click');
+const lines=typeof nearest.lines==='function'?nearest.lines():nearest.lines;
+show([nearest.name+'。',...lines,...(nearest.clue?['手帳に記録した。']:[])]);
+updateHud();return}
+show(['近くに調べられるものはない。'],'')}
+$('inspect').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
+$('act').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
+$('journal').addEventListener('pointerdown',e=>{e.preventDefault();if(dialog){advanceDialog();return}
+sfx('click');
+const labels={phone:'ナツからのメッセージ',photo:'クロを迎えた日の写真',diary:'ナツの日記',mirror:'鏡に映った雨の夜',bowl:'クロの水入れ',fridge:'食べられなかったパウチ',clock:'午前2時17分で止まった時計'};
+const lines=['','見つけた手がかり：'+clueCount()+' / 7'];
+for(const [k,v] of Object.entries(labels))lines.push((found[k]?'✓ ':'・ ')+v);
+if(found.clock&&found.phone)lines.push('メモ：メッセージの送信時刻も、午前2時17分だった。');
+if(found.clock&&found.diary)lines.push('メモ：日記の「あの夜」と、止まった時計はつながっている。');
+show(lines,'手帳')});
+const dark=document.createElement('canvas');dark.width=W;dark.height=H;
+const lanterns=[[205,158],[512,72],[472,452]];
+let rainDrops=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:260+Math.random()*220}));
+function draw(now){
+if(!mapImg.complete||!heroImg.complete)return;
+ctx.save();
+if(shake>0){ctx.translate((Math.random()-.5)*shake*.25,(Math.random()-.5)*shake*.25);shake--}
+ctx.imageSmoothingEnabled=true;
+ctx.drawImage(mapImg,0,0,W,H);
+ctx.imageSmoothingEnabled=false;
+const cellW=heroImg.naturalWidth/3,cellH=heroImg.naturalHeight/4;
+ctx.drawImage(heroImg,frame*cellW,facing*cellH,cellW,cellH,
+Math.round(player.x-PLAYER_W/2),Math.round(player.y-PLAYER_H),PLAYER_W,PLAYER_H);
+const dg=dark.getContext('2d');
+const depth=.34+clueCount()*.03+(finalStage?.12:0);
+dg.clearRect(0,0,W,H);
+dg.globalCompositeOperation='source-over';
+dg.fillStyle='rgba(8,10,22,'+Math.min(.68,depth)+')';
+dg.fillRect(0,0,W,H);
+dg.globalCompositeOperation='destination-out';
+const flick=flicker>0?(Math.random()*.35):0;
+if(flicker>0)flicker--;
+const cut=(x,y,r,a)=>{const g=dg.createRadialGradient(x,y,4,x,y,r);
+g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(1,'rgba(0,0,0,0)');
+dg.fillStyle=g;dg.beginPath();dg.arc(x,y,r,0,7);dg.fill()};
+cut(player.x,player.y-26,175-flick*120,.92);
+for(const [lx,ly] of lanterns)cut(lx,ly,105-flick*70,.75);
+ctx.drawImage(dark,0,0);
+const glow=ctx.createRadialGradient(player.x,player.y-26,2,player.x,player.y-26,95);
+glow.addColorStop(0,'rgba(255,198,115,.13)');glow.addColorStop(1,'rgba(20,10,4,0)');
+ctx.fillStyle=glow;ctx.fillRect(player.x-100,player.y-125,200,200);
+ctx.strokeStyle='rgba(190,205,230,.16)';ctx.lineWidth=1;ctx.beginPath();
+for(const d of rainDrops){ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-3,d.y+13)}
+ctx.stroke();
+ctx.restore();
+}
+let last=0;
+function loop(now){
+const dt=Math.min(.04,(now-last)/1000||0);last=now;
+for(const d of rainDrops){d.y+=d.s*dt;d.x-=d.s*.22*dt;
+if(d.y>H){d.y=-14;d.x=Math.random()*(W+80)}}
+move(dt);draw(now);requestAnimationFrame(loop)}
+document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;
+const down=e=>{e.preventDefault();dirs[d]=true;b.classList.add('held');b.setPointerCapture?.(e.pointerId)};
+const up=()=>{dirs[d]=false;b.classList.remove('held')};
+b.addEventListener('pointerdown',down);
+['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
+const runBtn=$('run');
+runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true;runBtn.classList.add('held')});
+['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>
+runBtn.addEventListener(ev,()=>{running=false;runBtn.classList.remove('held')}));
 const keyMap={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};
-window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();dirs[keyMap[e.key]]=true}if(e.key===' '||e.key==='Enter'){e.preventDefault();inspect()}});window.addEventListener('keyup',e=>{if(keyMap[e.key])dirs[keyMap[e.key]]=false});
-$('start').addEventListener('click',()=>{started=true;$('title').style.display='none';show(['……目が覚めた。雨の音がする。','ここは、姉のナツと黒猫のクロと暮らしていた家だ。','二人の姿が見当たらない。どうしてだろう。','家の中に残された七つの手がかりを探そう。すべて見つければ、あの夜のことを思い出せるはずだ。'],'');});
-function loaded(){ready++;if(ready===3){const mc=document.createElement('canvas');mc.width=416;mc.height=320;const mg=mc.getContext('2d',{willReadFrequently:true});mg.drawImage(maskImg,0,0,416,320);maskData=mg.getImageData(0,0,416,320).data;draw()}}
-mapImg.onload=loaded;heroImg.onload=loaded;maskImg.onload=loaded;mapImg.onerror=()=>toast('マップ画像を読み込めません');heroImg.onerror=()=>toast('主人公画像を読み込めません');maskImg.onerror=()=>toast('当たり判定を読み込めません');
-requestAnimationFrame(loop);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=25').catch(()=>{}));
+window.addEventListener('keydown',e=>{
+if(keyMap[e.key]){e.preventDefault();dirs[keyMap[e.key]]=true}
+if(e.key==='Shift')running=true;
+if(e.key===' '||e.key==='Enter'){e.preventDefault();inspect()}});
+window.addEventListener('keyup',e=>{
+if(keyMap[e.key])dirs[keyMap[e.key]]=false;
+if(e.key==='Shift')running=false});
+$('volume').addEventListener('input',e=>{const a=audio();if(a)a.setVolume(e.target.value/100)});
+$('start').addEventListener('click',()=>{
+started=true;$('title').style.display='none';
+const a=audio();if(a){a.start();a.setVolume($('volume').value/100)}
+show(['……目が覚めた。雨の音がする。','ここは、姉のナツと黒猫のクロと暮らしていた家だ。','二人の姿が見当たらない。どうしてだろう。','家の中に残された七つの手がかりを探そう。すべて見つければ、あの夜のことを思い出せるはずだ。'],'ソウタ');
+updateHud()});
+function loaded(){ready++;if(ready===3){
+const mc=document.createElement('canvas');mc.width=416;mc.height=320;
+const mg=mc.getContext('2d',{willReadFrequently:true});
+mg.drawImage(maskImg,0,0,416,320);
+maskData=mg.getImageData(0,0,416,320).data;draw(0)}}
+mapImg.onload=loaded;heroImg.onload=loaded;maskImg.onload=loaded;
+mapImg.onerror=()=>toast('マップ画像を読み込めません');
+heroImg.onerror=()=>toast('主人公画像を読み込めません');
+maskImg.onerror=()=>toast('当たり判定を読み込めません');
+requestAnimationFrame(loop);
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=26').catch(()=>{}));
 })();
-</script><script src="sound.js?v=3"></script></body></html>
+</script><script src="sound.js?v=4"></script></body></html>
