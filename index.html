@@ -51,7 +51,7 @@ canvas{width:100%;height:100%;display:block}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
 <main id="app">
-<div id="hud"><b>ゆめのあとさき</b><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
+<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v30</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
 <label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
 <div id="frame">
 <canvas id="c" width="832" height="640"></canvas>
@@ -407,8 +407,8 @@ if('serviceWorker'in navigator){
  let reloaded=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   if(reloaded)return;reloaded=true;location.reload()});
- addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=29',{updateViaCache:'none'})
+ addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=30',{updateViaCache:'none'})
   .then(r=>r.update()).catch(()=>{}));
 }
 })();
-</script><script src="sound.js?v=7"></script></body></html>
+</script><script src="sound.js?v=8"></script></body></html>
