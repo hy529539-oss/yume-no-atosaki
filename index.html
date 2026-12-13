@@ -10,7 +10,8 @@ const W=832,H=640;
 const mapImg=new Image(),heroImg=new Image(),maskImg=new Image();
 mapImg.src='./assets/map.webp';heroImg.src='./assets/hero.webp';maskImg.src='./assets/collision.png';
 let maskData=null,ready=0,started=false,dialog=null,found={},facing=0,frame=0,walkDist=0,lastStep=0,ending=false;
-const player={x:405,y:455};\nconst PLAYER_W=64,PLAYER_H=80;
+const player={x:405,y:455};
+const PLAYER_W=64,PLAYER_H=80;
 const dirs={up:false,down:false,left:false,right:false};
 const items=[
  {id:'shelf',name:'飾り棚',x:135,y:75,area:'living',lines:['本や古い写真が並んでいる。','写真の裏に「うちに来た日」と書かれている。']},
@@ -62,6 +63,6 @@ window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();dirs[
 $('start').addEventListener('click',()=>{started=true;$('title').style.display='none';show(['……目が覚めた。雨の音がする。','ここは、姉のナツと黒猫のクロと暮らしていた家だ。','二人の姿が見当たらない。どうしてだろう。','家の中に残された七つの手がかりを探そう。すべて見つければ、あの夜のことを思い出せるはずだ。'],'');});
 function loaded(){ready++;if(ready===3){const mc=document.createElement('canvas');mc.width=416;mc.height=320;const mg=mc.getContext('2d',{willReadFrequently:true});mg.drawImage(maskImg,0,0,416,320);maskData=mg.getImageData(0,0,416,320).data;draw()}}
 mapImg.onload=loaded;heroImg.onload=loaded;maskImg.onload=loaded;mapImg.onerror=()=>toast('マップ画像を読み込めません');heroImg.onerror=()=>toast('主人公画像を読み込めません');maskImg.onerror=()=>toast('当たり判定を読み込めません');
-requestAnimationFrame(loop);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=21').catch(()=>{}));
+requestAnimationFrame(loop);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=22').catch(()=>{}));
 })();
 </script><script src="sound.js?v=3"></script></body></html>
