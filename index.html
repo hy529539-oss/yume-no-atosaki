@@ -51,7 +51,7 @@ canvas{width:100%;height:100%;display:block}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
 <main id="app">
-<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v31</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
+<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v32</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
 <label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
 <div id="frame">
 <canvas id="c" width="832" height="640"></canvas>
@@ -112,7 +112,7 @@ const items=[
    ?['鏡の中の僕の首に、鈴のついた首輪が見える。','瞬きをしたら、消えていた。','でも、耳の奥で鈴の音がしている。ちりん、ちりん、と。']
    :['鏡はひどく曇っている。指でぬぐうと、僕の姿が映った。','……一瞬だけ、足元に黒い猫がいるように見えた。','振り返っても、誰もいない。']},
  {id:'window',name:'窓',x:735,y:130,area:'bedroom',lines:['雨粒が窓を伝っている。外は真っ暗で、街灯の光も見えない。','この家だけが、夜の中に取り残されているみたいだ。']},
- {id:'hallrug',name:'玄関マット',x:410,y:340,area:'hall',lines:['玄関へ続く廊下。マットの端がめくれている。','爪で引っかいたような跡が、扉の方へ続いている。']},
+ {id:'hallrug',name:'玄関の扉',x:410,y:150,area:'hall',lines:['廊下の先にある、玄関の扉。足元のマットの端がめくれている。','爪で引っかいたような跡が、扉の下の方に残っている。']},
  {id:'sink',name:'流し台',x:130,y:510,area:'kitchen',lines:['洗い物が積まれている。水は、もう出ない。','蛇口の根元に、黒い毛が一本絡まっている。']},
  {id:'bowl',name:'餌入れ',x:285,y:500,area:'kitchen',clue:true,lines:['床に、猫の餌入れと水入れが並んでいる。どちらも空っぽで、乾ききっている。','器の周りの床に、爪痕が何重にも刻まれている。','お腹が、すいていたんだ。ずっと、ずっと。']},
  {id:'table',name:'食卓',x:420,y:420,area:'kitchen',lines:['椅子が一脚、倒れたままになっている。','テーブルの上には、飲みかけのまま固まったコップ。']},
@@ -267,77 +267,130 @@ const dark=document.createElement('canvas');dark.width=W;dark.height=H;
 const lanterns=[[205,158],[512,72],[472,452]];
 let rainDrops=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:260+Math.random()*220}));
 
+/* Pixel-art furniture drawn to match the map's palette and lighting.
+   Sprites are string maps rendered as chunky pixels (scale 4). */
+const PIXEL_PALETTE={
+ D:'#2e1f12',W:'#7a5230',w:'#9c6f42',d:'#4c3421',
+ g:'#c8b083',B:'#7e97a3',G:'#e3b83c',
+ P:'#e3d3ae',h:'#5a4630',S:'#d9b28c',H:'#3d2c1c',
+ b:'#7d8aa0',m:'#5d4a63',n:'#8a7396',k:'#241a2e'
+};
+function drawPixelSprite(rows,x,y,scale){
+ for(let r=0;r<rows.length;r++){
+  const row=rows[r];
+  for(let c=0;c<row.length;c++){
+   const col=PIXEL_PALETTE[row[c]];
+   if(!col)continue;
+   ctx.fillStyle=col;
+   ctx.fillRect(x+c*scale,y+r*scale,scale,scale);
+  }
+ }
+}
+const DOOR_SPRITE=[
+"....DDDDDDDDDDDDDD....",
+"..DDWWWWWWWWWWWWWWDD..",
+".DWWwwwwwwwwwwwwwwWWD.",
+".DWwDDDDDDDDDDDDDDwWD.",
+".DWwDggggggggggggDwWD.",
+".DWwDgBBBBBBBBBBgDwWD.",
+".DWwDgBwwBBBBBBBgDwWD.",
+".DWwDgBwBBBBBBBBgDwWD.",
+".DWwDgBBBBBBBBBBgDwWD.",
+".DWwDggggggggggggDwWD.",
+".DWwDDDDDDDDDDDDDDwWD.",
+".DWwDwdwdwdwdwdwDwWD.",
+".DWwDwdwdwdwdwdwDwWD.",
+".DWwDwdwdwdwdwdwDwWD.",
+".DWwDwdwdwdwdwdwDwWGD",
+".DWwDwdwdwdwdwdwDwWD.",
+".DWwDDDDDDDDDDDDDDwWD.",
+".DWwDwdwdwdwdwdwDwWD.",
+".DWwDwdwdwdwdwdwDwWD.",
+".DWwDwdwdwdwdwdwDwWD.",
+".DWwDDDDDDDDDDDDDDwWD.",
+".DWWwwwwwwwwwwwwwwWWD.",
+"..DDWWWWWWWWWWWWWWDD..",
+"...DDDDDDDDDDDDDDDD..."
+];
+const MAT_SPRITE=[
+"kmmmmmmmmmmmmmmmmmmmmk",
+"mnmmmmmmmmmmmmmmmmmmnm",
+"mmmmnnnnnnnnnnnnnnmmmm",
+"mmmmmmmmmmmmmmmmmmmmmm",
+"kmmmmmmmmmmmmmmmmmmmmk"
+];
+const MIRROR_SPRITE=[
+"......DDDD......",
+"....DDWWWWDD....",
+"...DWWwwwwWWD...",
+"..DWwggggggwWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBwwBBBgWD..",
+"..DWgBwBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWgBBBBBBgWD..",
+"..DWwggggggwWD..",
+"...DWWwwwwWWD...",
+"....DDWWWWDD....",
+"......DWW.D.....",
+".....DWWWW.D....",
+"....DDWWWWWWDD..",
+"...DDD......DDD."
+];
+const BLANKET_SPRITE=[
+".....PPPP.........................",
+"...PPhhhhPP.......................",
+"..PhSSSSShP.......................",
+"..PhSHHHHShP....BBBBBBBB..........",
+"...PSSSSSSP..BBbbbbbbbbBB.........",
+"....PPPPPP.BbbbbbbbbbbbbbbB.......",
+".........BbbbbbbbbbbbbbbbbbB......",
+"........BbbbBBBBBBBBBBBBbbbB......",
+".......BbbbbbbbbbbbbbbbbbbbbB.....",
+".......BBBBBBBBBBBBBBBBBBBBBB.....",
+"........dddddddddddddddddddd......"
+];
+function softShadow(x,y,w){
+ const g=ctx.createRadialGradient(x,y,2,x,y,w);
+ g.addColorStop(0,'rgba(10,6,3,.42)');g.addColorStop(1,'rgba(10,6,3,0)');
+ ctx.fillStyle=g;ctx.fillRect(x-w,y-w/3,w*2,w*2/3);
+}
 function drawFurniture(now){
- // entrance door set into the corridor wall, with step, mat and sign
  ctx.save();
- ctx.fillStyle='#2c1d10';ctx.fillRect(366,274,88,72);
- ctx.fillStyle='#8a6742';ctx.fillRect(372,278,76,68);
- ctx.fillStyle='#6d4c2f';ctx.fillRect(378,284,64,62);
- ctx.strokeStyle='#3a2817';ctx.lineWidth=2.4;
- ctx.strokeRect(386,292,48,24);ctx.strokeRect(386,322,48,18);
- ctx.fillStyle='#54382a';ctx.fillRect(378,284,64,7);
- ctx.fillStyle='#c9a227';ctx.beginPath();ctx.arc(434,318,4.4,0,7);ctx.fill();
- ctx.fillStyle='#e8cfa5';ctx.beginPath();ctx.arc(410,300,9,0,7);ctx.fill();
- ctx.strokeStyle='#8a6742';ctx.beginPath();ctx.arc(410,300,9,0,7);ctx.stroke();
- ctx.beginPath();ctx.moveTo(410,291);ctx.lineTo(410,309);ctx.moveTo(401,300);ctx.lineTo(419,300);ctx.stroke();
- // step + entrance mat at the foot of the door
- ctx.fillStyle='#7a6a58';ctx.fillRect(368,346,84,7);
- ctx.fillStyle='#5d4a63';ctx.fillRect(364,353,92,24);
- ctx.strokeStyle='#c9b8d4';ctx.lineWidth=2;ctx.strokeRect(370,357,80,16);
- ctx.fillStyle='#e8dff0';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
- ctx.fillText('玄関マット',410,369);
- // sign above the door
- ctx.fillStyle='#2c1f12';ctx.fillRect(382,252,56,19);
- ctx.strokeStyle='#c69a68';ctx.lineWidth=1.4;ctx.strokeRect(382,252,56,19);
- ctx.fillStyle='#ffe4bd';ctx.font='bold 13px sans-serif';
- ctx.fillText('玄関',410,266);
- // warm light spilling from the door
- const doorGlow=ctx.createRadialGradient(410,330,4,410,330,86);
- doorGlow.addColorStop(0,'rgba(255,205,130,.34)');doorGlow.addColorStop(1,'rgba(255,205,130,0)');
- ctx.fillStyle=doorGlow;ctx.fillRect(318,244,184,184);
+ ctx.imageSmoothingEnabled=false;
+ // entrance door at the far end of the corridor, mat at its foot
+ softShadow(410,132,58);
+ drawPixelSprite(DOOR_SPRITE,366,22,4);
+ drawPixelSprite(MAT_SPRITE,366,122,4);
+ const doorGlow=ctx.createRadialGradient(410,58,4,410,58,80);
+ doorGlow.addColorStop(0,'rgba(255,205,130,.30)');doorGlow.addColorStop(1,'rgba(255,205,130,0)');
+ ctx.fillStyle=doorGlow;ctx.fillRect(326,-22,168,168);
  if(clueCount()>=7&&!ending){
   const p=.55+.45*Math.sin(now/280);
-  const g=ctx.createRadialGradient(410,318,4,410,318,84);
+  const g=ctx.createRadialGradient(410,86,4,410,86,92);
   g.addColorStop(0,'rgba(255,220,150,'+(.55*p)+')');g.addColorStop(1,'rgba(255,220,150,0)');
-  ctx.fillStyle=g;ctx.fillRect(320,234,180,180);
-  ctx.fillStyle='rgba(255,232,190,'+p+')';ctx.font='bold 14px sans-serif';
-  ctx.fillText('玄関へ',410,244);
+  ctx.fillStyle=g;ctx.fillRect(314,-6,192,192);
+  ctx.fillStyle='rgba(255,232,190,'+p+')';ctx.font='bold 14px sans-serif';ctx.textAlign='center';
+  ctx.fillText('玄関へ',410,162);
  }
- ctx.restore();
- // standing mirror in the bedroom (west side), clearly visible with a label
- ctx.save();
- ctx.fillStyle='#54382a';ctx.fillRect(462,246,56,8);
- ctx.fillRect(468,254,8,10);ctx.fillRect(504,254,8,10);
- ctx.fillStyle='#6d4c2f';
- ctx.beginPath();ctx.ellipse(490,198,30,54,0,0,7);ctx.fill();
- ctx.fillStyle='#8a6742';
- ctx.beginPath();ctx.ellipse(490,198,25,49,0,0,7);ctx.fill();
- const mg=ctx.createLinearGradient(466,152,514,246);
- mg.addColorStop(0,'#d3e2e9');mg.addColorStop(.5,'#93aab4');mg.addColorStop(1,'#c0d2da');
- ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(490,198,20,43,0,0,7);ctx.fill();
- ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;ctx.beginPath();
- ctx.moveTo(478,168);ctx.lineTo(496,216);ctx.stroke();
- ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=2;ctx.beginPath();
- ctx.moveTo(488,164);ctx.lineTo(504,206);ctx.stroke();
- const sp=.4+.6*Math.abs(Math.sin(now/900));
+ // standing mirror in the bedroom (west side)
+ softShadow(490,252,42);
+ drawPixelSprite(MIRROR_SPRITE,458,140,4);
+ const sp=.35+.65*Math.abs(Math.sin(now/900));
  ctx.fillStyle='rgba(255,246,210,'+sp+')';
- ctx.beginPath();ctx.arc(502,172,3.4,0,7);ctx.fill();
- ctx.fillStyle='#2c1f12';ctx.fillRect(466,132,48,18);
- ctx.strokeStyle='#c69a68';ctx.lineWidth=1.4;ctx.strokeRect(466,132,48,18);
- ctx.fillStyle='#ffe4bd';ctx.font='bold 12px sans-serif';ctx.textAlign='center';
- ctx.fillText('姿見',490,145);
- ctx.restore();
- // blanket-covered body on the living-room sofa (quiet, not graphic)
- ctx.fillStyle='#d8c6a4';ctx.fillRect(96,196,34,17);
- ctx.fillStyle='#c9a582';ctx.beginPath();ctx.arc(112,200,10,0,7);ctx.fill();
- ctx.fillStyle='#4a3826';ctx.beginPath();ctx.arc(110,194,9,Math.PI,0);ctx.fill();
- ctx.fillStyle='#7d8aa0';ctx.beginPath();
- ctx.moveTo(118,222);ctx.quadraticCurveTo(140,192,178,198);
- ctx.quadraticCurveTo(214,196,224,216);ctx.lineTo(224,230);ctx.lineTo(118,230);ctx.closePath();ctx.fill();
- ctx.strokeStyle='#95a5bb';ctx.lineWidth=2.4;ctx.beginPath();
- ctx.moveTo(124,214);ctx.quadraticCurveTo(168,200,216,214);ctx.stroke();
- ctx.strokeStyle='#66758c';ctx.beginPath();
- ctx.moveTo(138,224);ctx.quadraticCurveTo(176,214,210,224);ctx.stroke();
+ ctx.fillRect(494,166,4,4);ctx.fillRect(490,170,4,4);
+ // blanket-covered body resting on the living-room sofa
+ drawPixelSprite(BLANKET_SPRITE,88,190,4);
  ctx.restore();
 }
 
@@ -428,8 +481,8 @@ if('serviceWorker'in navigator){
  let reloaded=false;
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
   if(reloaded)return;reloaded=true;location.reload()});
- addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=31',{updateViaCache:'none'})
+ addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=32',{updateViaCache:'none'})
   .then(r=>r.update()).catch(()=>{}));
 }
 })();
-</script><script src="sound.js?v=9"></script></body></html>
+</script><script src="sound.js?v=10"></script></body></html>
