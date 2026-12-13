@@ -33,6 +33,19 @@ canvas{width:100%;height:100%;display:block}
 #ending{display:none;background:#070606f8;font-size:13.5px;line-height:2.15;z-index:9;overflow-y:auto}
 #fade{position:absolute;inset:0;background:#050404;opacity:0;pointer-events:none;transition:opacity .32s;z-index:10;display:flex;align-items:center;justify-content:center}
 #fade span{color:#e8cfa5;font-size:17px;letter-spacing:.5em;text-indent:.5em;text-shadow:0 2px 8px #000}
+#viewer{display:none;position:absolute;inset:0;z-index:11;background:rgba(5,4,4,.82);align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px;cursor:pointer}
+#viewer .card{background:#1d150e;border:2px solid #b98f5e;box-shadow:0 10px 34px #000;padding:12px;max-width:min(88%,430px);width:100%}
+#viewer svg{width:100%;height:auto;display:block}
+#viewerTitle{text-align:center;color:#ffe4bd;letter-spacing:.2em;font-size:14px;margin-top:9px}
+#viewerText{color:#e8d5b5;font-size:12.5px;line-height:1.8;margin-top:7px;white-space:pre-wrap}
+#viewerHint{color:#bfa07c;font-size:11px;letter-spacing:.15em}
+#journalList{display:none;position:absolute;inset:0;z-index:11;background:rgba(5,4,4,.86);align-items:center;justify-content:center;padding:16px}
+#journalList .card{background:#1d150e;border:2px solid #b98f5e;box-shadow:0 10px 34px #000;padding:16px;max-width:min(88%,400px);width:100%;max-height:92%;overflow-y:auto}
+#journalList h3{margin:0 0 4px;color:#ffe4bd;letter-spacing:.25em;font-weight:500;font-size:15px;text-align:center}
+#journalList .sub{color:#bfa07c;font-size:11.5px;text-align:center;margin-bottom:12px;line-height:1.7;white-space:pre-wrap}
+.jitem{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;background:#2c1f12;color:#f4e5cf;border:1px solid #8a6742;border-radius:4px;font-size:13px}
+.jitem:disabled{opacity:.38}
+.jclose{display:block;width:100%;margin-top:12px;padding:10px;background:#7a5230;color:#fff0d8;border:1px solid #d5a879;border-radius:4px;font-size:13px;letter-spacing:.2em}
 #hint{font-size:10px;color:#bfa07c;text-align:center;width:min(96vw,760px)}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
@@ -49,6 +62,8 @@ canvas{width:100%;height:100%;display:block}
 家の中に残された七つの手がかりをたどろう。</p>
 <button id="start">探索を始める</button></section>
 <section id="ending"></section>
+<div id="viewer"><div class="card"><div id="viewerArt"></div><div id="viewerTitle"></div><div id="viewerText"></div></div><div id="viewerHint">タップして閉じる</div></div>
+<div id="journalList"><div class="card"><h3>手帳</h3><div class="sub" id="journalSub"></div><div id="journalItems"></div><button class="jclose" id="journalClose">閉じる</button></div></div>
 </div>
 <div id="controls">
 <div id="pad">
@@ -147,6 +162,29 @@ el.innerHTML='<div style="max-width:330px"><div style="letter-spacing:.3em;color
 +'<p>玄関の扉が、静かに開いた。<br>雨上がりの朝の光の中へ、<br>小さな黒猫が歩いていく。</p>'
 +'<button id="restart">最初から遊ぶ</button></div>';
 $('restart').onclick=()=>location.reload()}
+
+/* ---- clue illustrations ---- */
+const clueArt={
+corpse:`<svg viewBox="0 0 400 260"><rect width="400" height="260" fill="#241a12"/><rect x="30" y="150" width="340" height="70" rx="14" fill="#5d4030"/><rect x="30" y="105" width="340" height="60" rx="14" fill="#6d4c36"/><rect x="18" y="130" width="42" height="90" rx="12" fill="#54382a"/><rect x="340" y="130" width="42" height="90" rx="12" fill="#54382a"/><rect x="62" y="118" width="72" height="34" rx="10" fill="#d8c6a4"/><path d="M70 168 Q120 118 185 132 Q260 118 322 150 L330 196 Q200 214 72 198 Z" fill="#7d8aa0"/><path d="M70 168 Q120 118 185 132 Q260 118 322 150" fill="none" stroke="#95a5bb" stroke-width="5"/><path d="M110 176 Q200 158 300 178" stroke="#66758c" stroke-width="4" fill="none"/><circle cx="96" cy="128" r="17" fill="#c9a582"/><path d="M79 126 Q96 104 114 124 Q104 112 96 114 Q86 112 79 126" fill="#4a3826"/><ellipse cx="200" cy="232" rx="150" ry="10" fill="#160f0a"/></svg>`,
+photo:`<svg viewBox="0 0 400 260"><rect width="400" height="260" fill="#2c2115"/><rect x="70" y="18" width="260" height="224" rx="6" fill="#8a6742"/><rect x="86" y="34" width="228" height="192" fill="#cfe0e8"/><rect x="86" y="168" width="228" height="58" fill="#9db98a"/><circle cx="272" cy="72" r="24" fill="#f4d67c"/><circle cx="168" cy="104" r="34" fill="#f0c297"/><path d="M134 100 Q140 62 170 64 Q202 62 204 102 Q188 80 168 82 Q146 80 134 100" fill="#4a3826"/><circle cx="156" cy="104" r="3.4" fill="#33241a"/><circle cx="182" cy="104" r="3.4" fill="#33241a"/><path d="M158 120 Q169 128 180 120" stroke="#8a5638" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M128 226 L138 150 Q168 136 200 150 L210 226 Z" fill="#b5763f"/><ellipse cx="216" cy="178" rx="42" ry="34" fill="#1c1c22"/><circle cx="246" cy="152" r="24" fill="#1c1c22"/><path d="M228 138 L232 116 L244 132 Z" fill="#1c1c22"/><path d="M248 132 L260 114 L264 138 Z" fill="#1c1c22"/><circle cx="238" cy="150" r="3.6" fill="#f4d67c"/><circle cx="254" cy="150" r="3.6" fill="#f4d67c"/><path d="M232 168 Q246 176 260 168" stroke="#c0392b" stroke-width="5" fill="none"/><circle cx="246" cy="176" r="6" fill="#f4d67c"/><path d="M178 196 Q204 210 228 198" stroke="#f0c297" stroke-width="13" fill="none" stroke-linecap="round"/></svg>`,
+collar:`<svg viewBox="0 0 400 260"><rect width="400" height="260" fill="#241a12"/><ellipse cx="200" cy="216" rx="130" ry="14" fill="#160f0a"/><circle cx="200" cy="126" r="82" fill="none" stroke="#b03a30" stroke-width="17"/><circle cx="200" cy="126" r="82" fill="none" stroke="#d35448" stroke-width="5" stroke-dasharray="4 14"/><rect x="258" y="66" width="26" height="20" rx="4" fill="#c9a227" transform="rotate(38 271 76)"/><circle cx="200" cy="214" r="17" fill="#f4d67c"/><path d="M186 220 Q200 228 214 220" stroke="#b98a1e" stroke-width="3" fill="none"/><circle cx="200" cy="226" r="3.4" fill="#8a6410"/><text x="200" y="132" text-anchor="middle" font-size="30" fill="#e8cfa5" letter-spacing="8">クロ</text></svg>`,
+diary:`<svg viewBox="0 0 400 260"><rect width="400" height="260" fill="#241a12"/><rect x="92" y="24" width="216" height="214" rx="6" fill="#e9dcbc"/><rect x="92" y="24" width="18" height="214" fill="#b5763f"/><g stroke="#b7a67f" stroke-width="2"><path d="M128 66 H288"/><path d="M128 96 H288"/><path d="M128 126 H288"/><path d="M128 156 H288"/><path d="M128 186 H252"/></g><g fill="#5a4630" font-size="16"><text x="128" y="60">クロ、今日もよく食べた。</text><text x="128" y="90">呼ぶと返事をする。</text><text x="128" y="120">賢い子だ。</text></g><g fill="#8a7a5c"><ellipse cx="262" cy="196" rx="13" ry="10"/><circle cx="244" cy="182" r="5"/><circle cx="256" cy="176" r="5.4"/><circle cx="269" cy="176" r="5.4"/><circle cx="280" cy="183" r="5"/></g></svg>`,
+mirror:`<svg viewBox="0 0 400 260"><rect width="400" height="260" fill="#1d1610"/><ellipse cx="200" cy="124" rx="86" ry="112" fill="#8a6742"/><ellipse cx="200" cy="124" rx="72" ry="98" fill="#aebfc6"/><ellipse cx="200" cy="124" rx="72" ry="98" fill="url(#mg)"/><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><circle cx="200" cy="102" r="27" fill="#d9b28c" opacity=".85"/><path d="M173 98 Q178 68 202 70 Q228 68 229 100 Q214 82 200 84 Q184 82 173 98" fill="#4a3826" opacity=".85"/><path d="M164 222 L172 148 Q200 136 228 148 L236 222 Z" fill="#8a5a34" opacity=".85"/><ellipse cx="248" cy="202" rx="26" ry="19" fill="#101014" opacity=".9"/><circle cx="268" cy="186" r="15" fill="#101014" opacity=".9"/><path d="M257 176 L260 160 L269 172 Z" fill="#101014"/><path d="M270 172 L279 158 L282 176 Z" fill="#101014"/><circle cx="263" cy="185" r="2.6" fill="#f4d67c"/><circle cx="274" cy="185" r="2.6" fill="#f4d67c"/><rect x="188" y="232" width="24" height="16" fill="#6d4c2f"/></svg>`,
+bowl:`<svg viewBox="0 0 400 260"><rect width="400" height="260" fill="#241a12"/><rect y="196" width="400" height="64" fill="#3d2a1a"/><g stroke="#2c1d10" stroke-width="3"><path d="M0 214 H400"/><path d="M0 238 H400"/></g><path d="M62 168 L196 168 L182 208 L76 208 Z" fill="#7d8aa0"/><ellipse cx="129" cy="168" rx="67" ry="13" fill="#5d6a7e"/><ellipse cx="129" cy="168" rx="52" ry="8" fill="#39434f"/><path d="M214 168 L348 168 L334 208 L228 208 Z" fill="#a06a4a"/><ellipse cx="281" cy="168" rx="67" ry="13" fill="#7d5136"/><ellipse cx="281" cy="168" rx="52" ry="8" fill="#4c3120"/><g stroke="#191008" stroke-width="3" stroke-linecap="round"><path d="M96 226 l26 8"/><path d="M104 238 l26 6"/><path d="M252 228 l26 7"/><path d="M262 240 l24 5"/></g></svg>`,
+fridge:`<svg viewBox="0 0 400 260"><rect width="400" height="260" fill="#201812"/><rect x="132" y="16" width="136" height="228" rx="10" fill="#b9beb9"/><rect x="132" y="86" width="136" height="5" fill="#8f948f"/><rect x="246" y="34" width="8" height="38" rx="4" fill="#7d827d"/><rect x="246" y="104" width="8" height="52" rx="4" fill="#7d827d"/><path d="M150 196 L196 196 L190 228 L156 228 Z" fill="#3f6d8e"/><text x="173" y="216" text-anchor="middle" font-size="12" fill="#eaf2f7">パウチ</text><circle cx="200" cy="52" r="13" fill="#e8cfa5"/><path d="M193 50 l6 6 M199 50 l-6 6" stroke="#8a6742" stroke-width="2.4"/><ellipse cx="200" cy="250" rx="110" ry="8" fill="#120c08"/></svg>`
+};
+let viewerCallback=null;
+function showClueArt(item,onClose){
+ const art=clueArt[item.id];if(!art){if(onClose)onClose();return}
+ $('viewerArt').innerHTML=art;
+ $('viewerTitle').textContent=item.name;
+ const lines=typeof item.lines==='function'?item.lines():item.lines;
+ $('viewerText').textContent=lines.join('\n');
+ $('viewer').style.display='flex';viewerCallback=onClose||null;sfx('click');
+}
+$('viewer').addEventListener('pointerdown',e=>{e.stopPropagation();
+ $('viewer').style.display='none';const cb=viewerCallback;viewerCallback=null;if(cb)cb()});
+
 function canStand(x,y){if(!maskData)return true;
 const points=[[-8,2],[0,2],[8,2],[0,-3]];
 for(const [ox,oy] of points){
@@ -183,7 +221,7 @@ if(d<dist){dist=d;nearest=it}}
 return{nearest,dist}}
 function updatePrompt(){const{nearest,dist}=nearestItem();
 const el=$('prompt');
-if(started&&!dialog&&nearest&&dist<88){el.textContent=nearest.name+'を調べる';el.style.opacity=1}
+if(started&&!dialog&&nearest&&dist<(nearest.id==='hallrug'?120:88)){el.textContent=(nearest.id==='hallrug'&&clueCount()>=7?'玄関の扉を開ける':nearest.name+'を調べる');el.style.opacity=1}
 else el.style.opacity=0}
 function inspect(){
 if(dialog){advanceDialog();return}
@@ -211,6 +249,53 @@ show(lines,'手帳')});
 const dark=document.createElement('canvas');dark.width=W;dark.height=H;
 const lanterns=[[205,158],[512,72],[472,452]];
 let rainDrops=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,s:260+Math.random()*220}));
+
+function drawFurniture(now){
+ // entrance door on the hall's north wall + mat + sign
+ ctx.save();
+ ctx.fillStyle='#4c3421';ctx.fillRect(378,282,64,58);
+ ctx.fillStyle='#6d4c2f';ctx.fillRect(384,288,52,52);
+ ctx.strokeStyle='#3a2817';ctx.lineWidth=2;ctx.strokeRect(390,294,40,20);ctx.strokeRect(390,318,40,16);
+ ctx.fillStyle='#c9a227';ctx.beginPath();ctx.arc(428,316,3.4,0,7);ctx.fill();
+ ctx.fillStyle='#5d4a63';ctx.fillRect(376,342,68,20);
+ ctx.strokeStyle='#463a4e';ctx.strokeRect(380,345,60,14);
+ ctx.fillStyle='#2c1f12';ctx.fillRect(388,262,44,17);
+ ctx.fillStyle='#e8cfa5';ctx.font='11px sans-serif';ctx.textAlign='center';
+ ctx.fillText('玄関',410,274);
+ if(clueCount()>=7&&!ending){
+  const p=.55+.45*Math.sin(now/280);
+  const g=ctx.createRadialGradient(410,318,4,410,318,74);
+  g.addColorStop(0,'rgba(255,220,150,'+(.5*p)+')');g.addColorStop(1,'rgba(255,220,150,0)');
+  ctx.fillStyle=g;ctx.fillRect(330,240,160,160);
+  ctx.fillStyle='rgba(255,232,190,'+p+')';ctx.font='bold 13px sans-serif';
+  ctx.fillText('玄関へ',410,256);
+ }
+ // standing mirror in the bedroom (west side)
+ ctx.fillStyle='#6d4c2f';
+ ctx.beginPath();ctx.ellipse(490,206,21,40,0,0,7);ctx.fill();
+ const mg=ctx.createLinearGradient(472,170,508,244);
+ mg.addColorStop(0,'#c3d2d9');mg.addColorStop(.5,'#8fa5ae');mg.addColorStop(1,'#b7c8cf');
+ ctx.fillStyle=mg;ctx.beginPath();ctx.ellipse(490,206,16,34,0,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=2.4;ctx.beginPath();
+ ctx.moveTo(480,182);ctx.lineTo(494,214);ctx.stroke();
+ ctx.fillStyle='#54382a';ctx.fillRect(478,244,24,6);
+ const sp=.4+.6*Math.abs(Math.sin(now/900));
+ ctx.fillStyle='rgba(255,246,210,'+sp+')';
+ ctx.beginPath();ctx.arc(500,184,2.6,0,7);ctx.fill();
+ // blanket-covered body on the living-room sofa (quiet, not graphic)
+ ctx.fillStyle='#d8c6a4';ctx.fillRect(96,196,34,17);
+ ctx.fillStyle='#c9a582';ctx.beginPath();ctx.arc(112,200,10,0,7);ctx.fill();
+ ctx.fillStyle='#4a3826';ctx.beginPath();ctx.arc(110,194,9,Math.PI,0);ctx.fill();
+ ctx.fillStyle='#7d8aa0';ctx.beginPath();
+ ctx.moveTo(118,222);ctx.quadraticCurveTo(140,192,178,198);
+ ctx.quadraticCurveTo(214,196,224,216);ctx.lineTo(224,230);ctx.lineTo(118,230);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#95a5bb';ctx.lineWidth=2.4;ctx.beginPath();
+ ctx.moveTo(124,214);ctx.quadraticCurveTo(168,200,216,214);ctx.stroke();
+ ctx.strokeStyle='#66758c';ctx.beginPath();
+ ctx.moveTo(138,224);ctx.quadraticCurveTo(176,214,210,224);ctx.stroke();
+ ctx.restore();
+}
+
 function draw(now){
 if(!mapImg.complete||!heroImg.complete)return;
 ctx.save();
@@ -283,6 +368,6 @@ mapImg.onerror=()=>toast('マップ画像を読み込めません');
 heroImg.onerror=()=>toast('主人公画像を読み込めません');
 maskImg.onerror=()=>toast('当たり判定を読み込めません');
 requestAnimationFrame(loop);
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=27').catch(()=>{}));
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=28').catch(()=>{}));
 })();
-</script><script src="sound.js?v=5"></script></body></html>
+</script><script src="sound.js?v=6"></script></body></html>
