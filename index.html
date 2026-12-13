@@ -31,6 +31,8 @@ canvas{width:100%;height:100%;display:block}
 #title p{font-size:12.5px;line-height:2;color:#d8bc9c}
 #start,#restart{margin-top:16px;padding:12px 30px;background:#7a5230;color:#fff0d8;border:1px solid #d5a879;border-radius:2px;font-size:14px;letter-spacing:.15em}
 #ending{display:none;background:#070606f8;font-size:13.5px;line-height:2.15;z-index:9;overflow-y:auto}
+#fade{position:absolute;inset:0;background:#050404;opacity:0;pointer-events:none;transition:opacity .32s;z-index:10;display:flex;align-items:center;justify-content:center}
+#fade span{color:#e8cfa5;font-size:17px;letter-spacing:.5em;text-indent:.5em;text-shadow:0 2px 8px #000}
 #hint{font-size:10px;color:#bfa07c;text-align:center;width:min(96vw,760px)}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
@@ -39,12 +41,12 @@ canvas{width:100%;height:100%;display:block}
 <label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
 <div id="frame">
 <canvas id="c" width="832" height="640"></canvas>
-<div id="toast"></div><div id="prompt">調べる</div>
+<div id="toast"></div><div id="prompt">調べる</div><div id="fade"><span id="fadeRoom"></span></div>
 <div id="dialog"><div id="speaker"></div><div id="msg"></div><div id="next">タップして続ける ▸</div></div>
 <section id="title"><h1>ゆめのあとさき</h1>
-<p>雨の夜。少年ソウタは、誰もいない家で目を覚ました。<br>
-姉の「ナツ」と黒猫の「クロ」がいない。<br>
-午前2時17分で止まった時計と、七つの手がかりをたどろう。</p>
+<p>雨の夜。男の子は、誰もいない家で目を覚ました。<br>
+自分の名前も、ここにいる理由も思い出せない。<br>
+家の中に残された七つの手がかりをたどろう。</p>
 <button id="start">探索を始める</button></section>
 <section id="ending"></section>
 </div>
@@ -70,35 +72,36 @@ const mapImg=new Image(),heroImg=new Image(),maskImg=new Image();
 mapImg.src='./assets/map.webp';heroImg.src='./assets/hero.webp';maskImg.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaAAAAFACAAAAADfGfcHAAADbElEQVR4nO3dy5KaQABAUSY1///LZJNFKmF4CMhFztnMxhqRSyu0gMMAAAAAAAAAAAAAAMMwDF9XL8DnGYd1q3X883f+sd8vPPvRWceJ/zf5KscHblC/rl4A5gkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUt/W0q3OMyw95KiMo7rURZIt/m8lAkfV//mL89Ay7z189btG9xcUJFCdQnEBxAsUJFNeYSdhgzw7sHa/+MoLiBIoTKE6guLsFikwTvs/t9uJ2uWHeu42gxxEoTqC4/Z9B2w7Pb/gpcC0jKE6gOIHiBIoTKE6gOIHiBIoTKO5Zs9nX+Wm+ZXFmxQiKEyhOoDiB4gSKEyhOoDiB4gSKEyhOoDiB4kyWXmvxpDUjKE6gOIHi9n8GOZn3VEZQnEBxAsXdLdAd70WxiwPVKaEdn8lAC5tpaPE/393e4h5HoDiB4l7ZSThqT8pn2Qr24t7jn41x/TbuLS5OoDiB4gSKEyhOoDiB4gSKEyiuPpPw3yH318NmiIygOIHiBIoTKE6gOIHiBIoTKE6gOIHiBIoTKE6gOIHiBIoTKE6gOIHiJr/yftaXylf4ew3Pn0h/u4ty92w821/s2mc7bzV6i4sTKE6gOIHiBIoTKE6gOIHiBIoTKE6gOIHiVs3ymd0+yYq1bwTFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcQLFCRQnUJxAcW+46+/sbTB2Pv/SLTYOeHmLd/E4dxUaQXECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkU98oX6if91sbsonzO73tsXONGUJxAcQLFCRQnUNz31QtwvKPO9GzsOBpBcQLFCRQnUJxAcQLFCRQnUFzoQLVxYFhjBMUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsUJFCdQnEBxAsWFrm44ymddJWEExQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJ1CcQHECxQkUJxAAAAAAAAAAAAAAAAAAAAAAAMz7DQw0Jg9IjBe3AAAAAElFTkSuQmCC'; // fixed connected collision mask, embedded so it always matches this build
 let maskData=null,ready=0,started=false,dialog=null,found={},facing=0,frame=0,walkDist=0,ending=false;
 let vel={x:0,y:0},running=false,flicker=0,shake=0,eventStage=0,finalStage=false;
+let currentArea=null,transitioning=false;
 const player={x:400,y:455};
 const PLAYER_W=64,PLAYER_H=64;
 const dirs={up:false,down:false,left:false,right:false};
 const audio=()=>window.GameAudio||null;
 const sfx=n=>{const a=audio();if(a)a.play(n)};
 const items=[
-{id:'shelf',name:'飾り棚',x:135,y:75,area:'living',lines:['本や古い写真が並んでいる。','写真の裏に「うちに来た日」と書かれている。']},
-{id:'sofa',name:'ソファ',x:150,y:220,area:'living',lines:['クッションがひとつ床に落ちている。','座面に、爪で引っかいたような細い跡がある。']},
-{id:'plant',name:'観葉植物',x:105,y:120,area:'living',lines:['葉の先が少し枯れている。','クロがよく、この鉢の影で昼寝をしていた。']},
-{id:'phone',name:'スマートフォン',x:300,y:220,area:'living',clue:true,lines:()=>found.clock
-?['割れた画面に、ナツからの未読メッセージ。','「ソウタ、クロを見つけたよ。あの場所で待ってる。雨が強くなる前に帰っておいで」','送信時刻は、午前2時17分。時計が止まった時刻と同じだ。']
-:['画面は割れている。ナツからの未読メッセージが一件。','「ソウタ、クロを見つけたよ。あの場所で待ってる。雨が強くなる前に帰っておいで」']},
-{id:'photo',name:'写真立て',x:255,y:85,area:'living',clue:true,lines:['姉のナツと、自分。そして黒猫のクロ。三人で笑っている写真だ。','写真の裏には「クロが家族になった日」と書かれている。']},
-{id:'clock',name:'壁掛け時計',x:340,y:85,area:'living',clue:true,lines:()=>found.diary
-?['針は午前2時17分で止まっている。','日記にあった「あの夜」。この時刻に、何かが終わって、何かが始まった。']
-:['針は午前2時17分で止まっている。','その時刻に、雨音の向こうから小さな鈴の音が聞こえた気がする。']},
-{id:'bed',name:'ベッド',x:565,y:175,area:'bedroom',lines:['枕が二つ。片方だけ、きれいに整えられている。']},
-{id:'wardrobe',name:'クローゼット',x:670,y:100,area:'bedroom',lines:['二人分の服が並んでいる。','片方だけ、長い間使われていないようだ。']},
-{id:'diary',name:'日記帳',x:700,y:220,area:'bedroom',clue:true,lines:['「クロがごはんを食べなくなって三日。ナツは病院へ連れていくと言っていた」','「ソウタには、まだ本当のことを話せない。あの夜のことを覚えていないから」']},
-{id:'mirror',name:'姿見',x:490,y:240,area:'bedroom',clue:true,lines:()=>found.diary
-?['鏡はひどく曇っている。指でぬぐうと、そこに映ったのは今の自分ではない。','濡れた服。泥だらけの手。日記の「あの夜」にいた、自分だ。']
-:['鏡はひどく曇っている。指でぬぐうと、そこに映ったのは今の自分ではない。','濡れた服。泥だらけの手。記憶の底に沈んでいた、あの夜の自分だ。']},
-{id:'window',name:'窓',x:735,y:130,area:'bedroom',lines:['雨粒が窓を伝っている。外は真っ暗で、街灯の光も見えない。','この家だけが、夜の中に取り残されているみたいだ。']},
-{id:'hallrug',name:'廊下のラグ',x:410,y:340,area:'hall',lines:['ラグの端が、少しだけめくれている。','クロが走り回った跡みたいに。']},
-{id:'sink',name:'流し台',x:130,y:510,area:'kitchen',lines:['洗い物が積まれている。','皿の一枚に、乾いた赤茶色の汚れがある。']},
-{id:'bowl',name:'床の器',x:285,y:500,area:'kitchen',clue:true,lines:['クロの水入れ。底には、乾いた水滴の輪だけが残っている。','最後に水を替えたのは、あの雨の夜だった。']},
-{id:'table',name:'食卓',x:420,y:420,area:'kitchen',lines:['テーブルの上に、冷めた紅茶。','コースターは二人分ある。']},
-{id:'fridge',name:'冷蔵庫',x:735,y:500,area:'kitchen',clue:true,lines:['奥に、クロの好きだったパウチが一つ。未開封のまま残っている。','袋の裏にナツの字で「帰ってきたら、みんなで食べよう」と書かれている。']},
-{id:'stove',name:'コンロ',x:565,y:510,area:'kitchen',lines:['鍋の中身は乾ききっている。','最後に火を使ったのは、いつだろう。']}
+ {id:'corpse',name:'毛布の下のもの',x:150,y:220,area:'living',clue:true,lines:()=>found.diary
+   ?['毛布の下で、人はもう動かない。','メモにあった「ご主人」。この人が、クロを飼っていた人だ。','毛布の形が、ところどころ不自然に崩れている。見てはいけない気がして、目をそらした。']
+   :['ソファの上に、毛布をかぶった人が横たわっている。','声をかけても、返事はない。触れた手は、氷のように冷たかった。','この人は、もう死んでいる。——どうして、僕はこんなに落ち着いているんだろう。']},
+ {id:'shelf',name:'飾り棚',x:135,y:75,area:'living',lines:['猫の写真集と、古い文庫本が並んでいる。','本の背表紙に、爪で引っかいたような跡がある。']},
+ {id:'plant',name:'観葉植物',x:105,y:120,area:'living',lines:['葉の先が枯れている。水をもらえなくなって、ずいぶん経つらしい。','鉢の影に、黒い毛が少しまとまっている。']},
+ {id:'photo',name:'写真立て',x:255,y:85,area:'living',clue:true,lines:()=>found.mirror
+   ?['写真の中で、男の子が黒猫を抱いて笑っている。','この男の子の顔は、僕の顔だ。','でも、僕はこの写真を撮られた記憶がない。']
+   :['男の子が黒猫を抱いて笑っている写真だ。','黒猫の首には、小さな鈴のついた首輪。','……この男の子、僕に似ている。']},
+ {id:'clock',name:'壁掛け時計',x:340,y:85,area:'living',lines:['針は午前2時17分で止まっている。','電池が切れたのか、それとも——この家では、時間が止まっているのか。']},
+ {id:'phone',name:'スマートフォン',x:300,y:220,area:'living',lines:['画面は真っ暗で、電源が入らない。','充電器はつながれたまま、コードの先が床に落ちている。']},
+ {id:'collar',name:'首輪',x:565,y:175,area:'bedroom',clue:true,lines:['ベッドの上に、小さな首輪が置かれている。鈴がひとつ。','裏側に名前が彫られている。——「クロ」。','手に取ると、鈴がちりんと鳴った。胸の奥が、きゅっと痛んだ。']},
+ {id:'wardrobe',name:'クローゼット',x:670,y:100,area:'bedroom',lines:['大人の服が並んでいる。どれも、長い間袖を通されていない。','下の段に、猫用のおもちゃがひとつ転がっている。']},
+ {id:'diary',name:'飼育メモ',x:700,y:220,area:'bedroom',clue:true,lines:['机の上に、几帳面な字のメモが残されている。','「クロ、今日もよく食べた。呼ぶと返事をする。賢い子だ」','最後のページの日付は、ずっと前で止まっている。']},
+ {id:'mirror',name:'姿見',x:490,y:240,area:'bedroom',clue:true,lines:()=>found.collar
+   ?['鏡の中の僕の首に、鈴のついた首輪が見える。','瞬きをしたら、消えていた。','でも、耳の奥で鈴の音がしている。ちりん、ちりん、と。']
+   :['鏡はひどく曇っている。指でぬぐうと、僕の姿が映った。','……一瞬だけ、足元に黒い猫がいるように見えた。','振り返っても、誰もいない。']},
+ {id:'window',name:'窓',x:735,y:130,area:'bedroom',lines:['雨粒が窓を伝っている。外は真っ暗で、街灯の光も見えない。','この家だけが、夜の中に取り残されているみたいだ。']},
+ {id:'hallrug',name:'玄関マット',x:410,y:340,area:'hall',lines:['玄関へ続く廊下。マットの端がめくれている。','爪で引っかいたような跡が、扉の方へ続いている。']},
+ {id:'sink',name:'流し台',x:130,y:510,area:'kitchen',lines:['洗い物が積まれている。水は、もう出ない。','蛇口の根元に、黒い毛が一本絡まっている。']},
+ {id:'bowl',name:'餌入れ',x:285,y:500,area:'kitchen',clue:true,lines:['床に、猫の餌入れと水入れが並んでいる。どちらも空っぽで、乾ききっている。','器の周りの床に、爪痕が何重にも刻まれている。','お腹が、すいていたんだ。ずっと、ずっと。']},
+ {id:'table',name:'食卓',x:420,y:420,area:'kitchen',lines:['椅子が一脚、倒れたままになっている。','テーブルの上には、飲みかけのまま固まったコップ。']},
+ {id:'fridge',name:'冷蔵庫',x:735,y:500,area:'kitchen',clue:true,lines:['中はほとんど空だ。奥に、猫用パウチが一つだけ残っている。','扉は閉まっていた。猫の力では、開けられなかったはずだ。','食べ物は、ここにあったのに。届かなかったんだ。']},
+ {id:'stove',name:'コンロ',x:565,y:510,area:'kitchen',lines:['鍋の中身は乾ききっている。','最後に火を使ったのは、いつだろう。']}
 ];
 const clueCount=()=>Object.keys(found).length;
 function area(){if(player.y<285&&player.x<390)return'living';if(player.y<315&&player.x>455)return'bedroom';if(player.y<350)return'hall';return'kitchen'}
@@ -116,33 +119,32 @@ else typeLine(dialog.lines[dialog.index])}
 $('dialog').addEventListener('pointerdown',e=>{e.stopPropagation();advanceDialog()});
 function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1800)}
 function afterDialog(){
-const n=clueCount();
-if(n>=7&&!finalStage){finalStage=true;startFinale();return}
-if(n>=5&&eventStage<3){eventStage=3;flicker=90;sfx('bell');
-setTimeout(()=>{if(!dialog)show(['——ちりん。','鈴の音。今度は、はっきり聞こえた。','クロ？　どこにいるの。'],'ソウタ')},600);return}
-if(n>=3&&eventStage<2){eventStage=2;flicker=70;sfx('creak');
-setTimeout(()=>{if(!dialog)show(['家が、きしんだ。','誰もいないはずの寝室の方から、物音がした気がする。'],'ソウタ')},600);return}
-if(n>=1&&eventStage<1){eventStage=1;sfx('creak');
-setTimeout(()=>{if(!dialog)show(['雨音が、少しだけ遠くなった。','時計の針は、やっぱり動いていない。'],'ソウタ')},600)}
+ const n=clueCount();
+ if(n>=7&&!finalStage){finalStage=true;sfx('bell');flicker=90;
+  setTimeout(()=>{if(!dialog)show(['——ちりん。','鈴の音が、玄関の方から聞こえる。','全部、思い出しかけている。玄関へ行こう。'],'男の子')},600);return}
+ if(n>=5&&eventStage<3){eventStage=3;flicker=90;sfx('bell');
+  setTimeout(()=>{if(!dialog)show(['——ちりん。','鈴の音。今度は、はっきり聞こえた。','この音を、僕は知っている。ずっと首元で鳴っていた音だ。'],'男の子')},600);return}
+ if(n>=3&&eventStage<2){eventStage=2;flicker=70;sfx('creak');
+  setTimeout(()=>{if(!dialog)show(['家が、きしんだ。','お腹がすいた。……どうして、こんなに懐かしい気持ちになるんだろう。'],'男の子')},600);return}
+ if(n>=1&&eventStage<1){eventStage=1;sfx('creak');
+  setTimeout(()=>{if(!dialog)show(['雨音が、少しだけ遠くなった。','この家にいたのは、人と——黒猫が一匹。'],'男の子')},600)}
 }
 function startFinale(){
-flicker=140;shake=26;sfx('bell');
-show(['——ちりん。','鈴の音が、玄関の方から聞こえる。','思い出した。あの夜、クロを追って雨の中へ飛び出したこと。','ナツが名前を呼ぶ声。振り返らなかったこと。','ここは、あの夜を繰り返す夢だったんだ。'],'ソウタ',()=>{
-sfx('door');
-show(['扉の向こうから、懐かしい声がする。'],'',()=>{
-show(['「おかえり、ソウタ」'],'ナツ',()=>{
-show(['「ただいま」'],'ソウタ',showEnding)})})})}
+ flicker=140;shake=26;sfx('bell');
+ show(['玄関の扉の前に、小さな黒い影が座っている。','……ううん。違う。影じゃない。あれは、僕だ。','僕はクロ。この家で飼われていた、黒猫だ。','ご主人が倒れて、動かなくなって。呼んでも、起きてくれなくて。','お腹がすいて、すいて。生きるために、してはいけないことをした。','それでも足りなくて、扉の前で、力尽きた。','気づいたら、写真の中の男の子の姿で、この家をさまよっていた。'],'男の子',()=>{
+  sfx('door');
+  show(['扉の向こうから、雨の音が近づいてくる。','もう、行っていいんだね。'],'クロ',()=>{
+   show(['「ありがとう、クロ。よく頑張ったね」'],'ご主人',showEnding)})})}
 function showEnding(){if(ending)return;ending=true;const el=$('ending');el.style.display='flex';
 el.innerHTML='<div style="max-width:330px"><div style="letter-spacing:.3em;color:#c79b6b;font-size:11px">THE LAST MEMORY</div>'
 +'<h2 style="font-weight:500;letter-spacing:.25em">ゆめのあとさき</h2>'
-+'<p>七つの記憶が、ひとつにつながった。</p>'
-+'<p>あの夜、クロの鈴の音を追って、<br>ソウタは雨の中へ飛び出した。<br>ナツは追いかけ、何度も名前を呼んだ。</p>'
-+'<p>けれど、ソウタは振り返らなかった。<br>その先で何があったのか——<br>記憶は、まだ雨音に隠れている。</p>'
-+'<p>気づけば、ソウタは家の玄関に立っていた。<br>濡れた靴も、冷えた手も、もうない。<br>ここはあの夜を繰り返す夢だった。</p>'
-+'<p>扉の向こうから、懐かしい声がする。</p>'
-+'<p style="color:#c99a6d">「おかえり、ソウタ」</p>'
-+'<p>ソウタは、初めて自分から答えた。</p>'
-+'<p style="color:#e8c69d">「ただいま」</p>'
++'<p>七つの手がかりが、ひとつにつながった。</p>'
++'<p>この家で死んでいたのは、飼い主だった。<br>そして男の子は、黒猫クロの霊だった。</p>'
++'<p>飼い主が倒れたあの日、クロは待ち続けた。<br>飢えに耐えきれず、生きるために<br>してはいけないことをして、それでも力尽きた。</p>'
++'<p>地縛霊となったクロは、写真の中の<br>男の子の姿を借りて、この家をさまよっていた。</p>'
++'<p>けれど今、真実を思い出したクロの首で、<br>鈴がちりんと鳴る。</p>'
++'<p style="color:#c99a6d">「ありがとう、クロ。よく頑張ったね」</p>'
++'<p>玄関の扉が、静かに開いた。<br>雨上がりの朝の光の中へ、<br>小さな黒猫が歩いていく。</p>'
 +'<button id="restart">最初から遊ぶ</button></div>';
 $('restart').onclick=()=>location.reload()}
 function canStand(x,y){if(!maskData)return true;
@@ -199,11 +201,12 @@ $('inspect').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
 $('journal').addEventListener('pointerdown',e=>{e.preventDefault();if(dialog){advanceDialog();return}
 sfx('click');
-const labels={phone:'ナツからのメッセージ',photo:'クロを迎えた日の写真',diary:'ナツの日記',mirror:'鏡に映った雨の夜',bowl:'クロの水入れ',fridge:'食べられなかったパウチ',clock:'午前2時17分で止まった時計'};
+const labels={corpse:'毛布の下の遺体',photo:'男の子と黒猫の写真',collar:'鈴のついた首輪「クロ」',diary:'飼育メモ',mirror:'鏡に映ったもの',bowl:'空っぽの餌入れ',fridge:'開けられなかった冷蔵庫'};
 const lines=['','見つけた手がかり：'+clueCount()+' / 7'];
 for(const [k,v] of Object.entries(labels))lines.push((found[k]?'✓ ':'・ ')+v);
-if(found.clock&&found.phone)lines.push('メモ：メッセージの送信時刻も、午前2時17分だった。');
-if(found.clock&&found.diary)lines.push('メモ：日記の「あの夜」と、止まった時計はつながっている。');
+if(found.corpse&&found.diary)lines.push('メモ：遺体は、クロの飼い主だった人だ。');
+if(found.photo&&found.mirror)lines.push('メモ：写真の男の子と、鏡の中の僕は同じ顔をしている。');
+ if(clueCount()>=7)lines.push('メモ：全部思い出した。玄関へ行こう。');
 show(lines,'手帳')});
 const dark=document.createElement('canvas');dark.width=W;dark.height=H;
 const lanterns=[[205,158],[512,72],[472,452]];
@@ -268,7 +271,7 @@ $('volume').addEventListener('input',e=>{const a=audio();if(a)a.setVolume(e.targ
 $('start').addEventListener('click',()=>{
 started=true;$('title').style.display='none';
 const a=audio();if(a){a.start();a.setVolume($('volume').value/100)}
-show(['……目が覚めた。雨の音がする。','ここは、姉のナツと黒猫のクロと暮らしていた家だ。','二人の姿が見当たらない。どうしてだろう。','家の中に残された七つの手がかりを探そう。すべて見つければ、あの夜のことを思い出せるはずだ。'],'ソウタ');
+show(['……目が覚めた。雨の音がする。','ここは、どこだろう。僕は、誰だろう。','家の中は静かで、誰の気配もしない。','七つの手がかりを探そう。すべて見つければ、思い出せるはずだ。'],'男の子');
 updateHud()});
 function loaded(){ready++;if(ready===3){
 const mc=document.createElement('canvas');mc.width=416;mc.height=320;
@@ -280,6 +283,6 @@ mapImg.onerror=()=>toast('マップ画像を読み込めません');
 heroImg.onerror=()=>toast('主人公画像を読み込めません');
 maskImg.onerror=()=>toast('当たり判定を読み込めません');
 requestAnimationFrame(loop);
-if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=26').catch(()=>{}));
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=27').catch(()=>{}));
 })();
-</script><script src="sound.js?v=4"></script></body></html>
+</script><script src="sound.js?v=5"></script></body></html>

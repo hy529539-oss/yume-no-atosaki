@@ -7,9 +7,17 @@
 let ctx=null,master=null,rainGain=null,started=false,volume=0.7;
 const bgm=new Audio('./bgm-friday-night.mp3.mp3');
 bgm.loop=true;bgm.preload='auto';bgm.playsInline=true;
-const stepFiles=['./audio/Footsteps03-1L.mp3','./audio/Footsteps03-2L.mp3','./audio/Footsteps03-3L.mp3',
- './audio/Footsteps03-4.mp3','./audio/Footsteps03-5.mp3','./audio/Footsteps03-6.mp3'];
-let stepIndex=0,lastStepAt=0;
+// Footstep: ONE source file, ONE step per play. The file is a loop of many
+// steps, so we decode it once and play only the first single step
+// (peak at ~0.14s, next step at ~0.72s) as a 0.10s-0.45s segment.
+const STEP_FILE='./audio/Footsteps03-1L.mp3',STEP_OFFSET=0.10,STEP_DUR=0.35;
+let stepBuffer=null,stepLoading=false,stepSide=1,lastStepAt=0;
+function loadStepBuffer(){
+ if(stepBuffer||stepLoading||!ctx)return;
+ stepLoading=true;
+ fetch(STEP_FILE).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b))
+  .then(buf=>{stepBuffer=buf}).catch(()=>{}).finally(()=>{stepLoading=false});
+}
 
 function ensureCtx(){
  if(ctx)return true;
@@ -89,7 +97,7 @@ window.GameAudio={
  start(){
   if(started){if(ctx&&ctx.state==='suspended')ctx.resume();return}
   started=true;
-  if(ensureCtx()){ctx.resume();startRain();scheduleAmbient()}
+  if(ensureCtx()){ctx.resume();startRain();scheduleAmbient();loadStepBuffer()}
   bgm.volume=0.34*volume;
   bgm.play().catch(()=>{});
  },
@@ -102,14 +110,21 @@ window.GameAudio={
  play(name){if(!started||volume===0)return;if(ensureCtx()&&ctx.state==='suspended')ctx.resume();
   if(sounds[name])sounds[name]()},
  footstep(area,running){
-  if(!started||volume===0)return;
+  if(!started||volume===0||!ensureCtx())return;
+  if(ctx.state==='suspended')ctx.resume();
+  loadStepBuffer();
   const now=performance.now();
-  if(now-lastStepAt<150)return;
+  if(now-lastStepAt<160)return;
   lastStepAt=now;
-  const a=new Audio(stepFiles[stepIndex++%stepFiles.length]);
-  a.volume=(running?0.5:0.38)*volume;
-  a.playbackRate=running?1.15:0.95+Math.random()*.1;
-  a.play().catch(()=>{if(ensureCtx())noiseHit(.09,area==='kitchen'?700:420,.05,'lowpass')});
+  if(!stepBuffer){noiseHit(.09,area==='kitchen'?700:420,.05,'lowpass');return}
+  const src=ctx.createBufferSource();src.buffer=stepBuffer;
+  stepSide*=-1;
+  src.playbackRate.value=(running?1.18:1.0)*(stepSide>0?1.0:0.94);
+  const g=ctx.createGain();g.gain.value=(running?0.85:0.65)*volume;
+  const f=ctx.createBiquadFilter();f.type='lowpass';
+  f.frequency.value=area==='kitchen'?2600:1800;
+  src.connect(f);f.connect(g);g.connect(master);
+  src.start(0,STEP_OFFSET,STEP_DUR);
  }
 };
 document.addEventListener('visibilitychange',()=>{
