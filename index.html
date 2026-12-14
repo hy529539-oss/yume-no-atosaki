@@ -18,8 +18,10 @@ canvas{width:100%;height:100%;display:block}
 #speaker{font-size:11px;letter-spacing:.18em;color:#e5b77c;margin-bottom:5px}
 #msg{font-size:14px;line-height:1.75;white-space:pre-wrap;min-height:3.5em}
 #next{font-size:10px;text-align:right;color:#d9ae7c;margin-top:5px}
-#controls{width:min(96vw,760px);display:flex;align-items:center;justify-content:space-between;gap:8px}
-#pad{display:grid;grid-template-columns:46px 46px 46px;grid-template-rows:41px 41px 41px;gap:3px}
+#controls{width:min(96vw,760px);display:flex;align-items:center;justify-content:space-between;gap:8px;visibility:hidden}
+body.started #controls,body.started #hint{visibility:visible}
+#hint{visibility:hidden}
+#pad{display:grid;grid-template-columns:54px 54px 54px;grid-template-rows:50px 50px 50px;gap:4px;touch-action:none}
 .btn{border:1px solid #9a7350;background:#42301f;color:#f8e8d2;border-radius:7px;font-size:19px;box-shadow:inset 0 1px #fff2;touch-action:none;user-select:none;-webkit-user-select:none}
 .btn:active,.btn.held{background:#7a5433}
 #pad.blank{visibility:hidden}
@@ -51,7 +53,7 @@ canvas{width:100%;height:100%;display:block}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
 <main id="app">
-<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v41</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
+<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v42</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
 <label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
 <div id="frame">
 <canvas id="c" width="832" height="640"></canvas>
@@ -306,10 +308,19 @@ function drawFurniture(now){
  ctx.restore();
 }
 
+const SCENES={living:[0,0,372,294],bedroom:[460,0,372,294],hall:[296,0,240,378],kitchen:[0,356,832,284]};
+function viewTransform(){
+ const r=SCENES[area()]||SCENES.hall;
+ const sc=Math.min(W/r[2],H/r[3]);
+ return{sc,ox:(W-r[2]*sc)/2-r[0]*sc,oy:(H-r[3]*sc)/2-r[1]*sc};
+}
 function draw(now){
 if(!mapImg.complete||!heroImg.complete)return;
 ctx.save();
+ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
 if(shake>0){ctx.translate((Math.random()-.5)*shake*.25,(Math.random()-.5)*shake*.25);shake--}
+const vt=viewTransform();
+ctx.save();ctx.translate(vt.ox,vt.oy);ctx.scale(vt.sc,vt.sc);
 ctx.imageSmoothingEnabled=true;
 ctx.drawImage(mapImg,0,0,W,H);
 drawFurniture(now||0);
@@ -323,6 +334,7 @@ ctx.beginPath();ctx.moveTo(cx+12,cy-18);ctx.lineTo(cx+15,cy-25);ctx.lineTo(cx+17
 ctx.strokeStyle='rgba(5,5,10,.55)';ctx.lineWidth=3.4;ctx.beginPath();
 ctx.moveTo(cx-12,cy-9);ctx.quadraticCurveTo(cx-22,cy-16,cx-19,cy-26);ctx.stroke();
 }
+ctx.restore();
 const dg=dark.getContext('2d');
 const depth=.34+clueCount()*.03+(finalStage?.12:0);
 dg.clearRect(0,0,W,H);
@@ -335,19 +347,21 @@ if(flicker>0)flicker--;
 const cut=(x,y,r,a)=>{const g=dg.createRadialGradient(x,y,4,x,y,r);
 g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(1,'rgba(0,0,0,0)');
 dg.fillStyle=g;dg.beginPath();dg.arc(x,y,r,0,7);dg.fill()};
-cut(player.x,player.y-26,175-flick*120,.92);
-for(const [lx,ly] of lanterns)cut(lx,ly,105-flick*70,.75);
+cut(vt.ox+player.x*vt.sc,vt.oy+(player.y-26)*vt.sc,(175-flick*120)*vt.sc,.92);
+for(const [lx,ly] of lanterns)cut(vt.ox+lx*vt.sc,vt.oy+ly*vt.sc,(105-flick*70)*vt.sc,.75);
 ctx.drawImage(dark,0,0);
-const glow=ctx.createRadialGradient(player.x,player.y-26,2,player.x,player.y-26,95);
+const gx=vt.ox+player.x*vt.sc,gy=vt.oy+(player.y-26)*vt.sc;
+const glow=ctx.createRadialGradient(gx,gy,2,gx,gy,95*vt.sc);
 glow.addColorStop(0,'rgba(255,198,115,.13)');glow.addColorStop(1,'rgba(20,10,4,0)');
-ctx.fillStyle=glow;ctx.fillRect(player.x-100,player.y-125,200,200);
+ctx.fillStyle=glow;ctx.fillRect(gx-100*vt.sc,gy-100*vt.sc,200*vt.sc,200*vt.sc);
+ctx.save();ctx.translate(vt.ox,vt.oy);ctx.scale(vt.sc,vt.sc);
 ctx.fillStyle='rgba(5,3,2,.45)';
 ctx.beginPath();ctx.ellipse(player.x,player.y+2,20,6,0,0,7);ctx.fill();
 ctx.imageSmoothingEnabled=false;
 const cellW=heroImg.naturalWidth/3,cellH=heroImg.naturalHeight/4;
 ctx.drawImage(heroImg,frame*cellW,facing*cellH,cellW,cellH,
 Math.round(player.x-PLAYER_W/2),Math.round(player.y-PLAYER_H),PLAYER_W,PLAYER_H);
-ctx.imageSmoothingEnabled=true;
+ctx.imageSmoothingEnabled=true;ctx.restore();
 ctx.strokeStyle='rgba(190,205,230,.16)';ctx.lineWidth=1;ctx.beginPath();
 for(const d of rainDrops){ctx.moveTo(d.x,d.y);ctx.lineTo(d.x-3,d.y+13)}
 ctx.stroke();
@@ -359,11 +373,21 @@ const dt=Math.min(.04,(now-last)/1000||0);last=now;
 for(const d of rainDrops){d.y+=d.s*dt;d.x-=d.s*.22*dt;
 if(d.y>H){d.y=-14;d.x=Math.random()*(W+80)}}
 move(dt);checkAreaTransition(now);draw(now);requestAnimationFrame(loop)}
-document.querySelectorAll('[data-dir]').forEach(b=>{const d=b.dataset.dir;
-const down=e=>{e.preventDefault();dirs[d]=true;b.classList.add('held');b.setPointerCapture?.(e.pointerId)};
-const up=()=>{dirs[d]=false;b.classList.remove('held')};
-b.addEventListener('pointerdown',down);
-['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>b.addEventListener(ev,up))});
+const padEl=$('pad');let padPointer=null;
+function padDir(e){
+ const r=padEl.getBoundingClientRect();
+ const dx=(e.clientX-(r.left+r.width/2))/(r.width/2);
+ const dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+ dirs.left=dx<-0.28;dirs.right=dx>0.28;dirs.up=dy<-0.28;dirs.down=dy>0.28;
+ document.querySelectorAll('[data-dir]').forEach(b=>b.classList.toggle('held',!!dirs[b.dataset.dir]));
+}
+function padClear(){padPointer=null;dirs.up=dirs.down=dirs.left=dirs.right=false;
+ document.querySelectorAll('[data-dir]').forEach(b=>b.classList.remove('held'))}
+padEl.addEventListener('pointerdown',e=>{e.preventDefault();padPointer=e.pointerId;padEl.setPointerCapture?.(e.pointerId);padDir(e)});
+padEl.addEventListener('pointermove',e=>{if(e.pointerId===padPointer)padDir(e)});
+padEl.addEventListener('pointerup',padClear);
+padEl.addEventListener('pointercancel',padClear);
+padEl.addEventListener('contextmenu',e=>e.preventDefault());
 const runBtn=$('run');
 runBtn.addEventListener('pointerdown',e=>{e.preventDefault();running=true;runBtn.classList.add('held')});
 ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(ev=>
@@ -378,7 +402,7 @@ if(keyMap[e.key])dirs[keyMap[e.key]]=false;
 if(e.key==='Shift')running=false});
 $('volume').addEventListener('input',e=>{const a=audio();if(a)a.setVolume(e.target.value/100)});
 $('start').addEventListener('click',()=>{
-started=true;$('title').style.display='none';
+started=true;document.body&&document.body.classList.add('started');$('title').style.display='none';
 const a=audio();if(a){a.start();a.setVolume($('volume').value/100)}
 show(['……目が覚めた。雨の音がする。','ここは、どこだろう。僕は、誰だろう。','家の中は静かで、誰の気配もしない。','七つの手がかりを探そう。すべて見つければ、思い出せるはずだ。'],'男の子');
 updateHud()});
@@ -387,7 +411,12 @@ const mc=document.createElement('canvas');mc.width=416;mc.height=320;
 const mg=mc.getContext('2d',{willReadFrequently:true});
 mg.drawImage(maskImg,0,0,416,320);
 maskData=mg.getImageData(0,0,416,320).data;draw(0)}}
-mapImg.onload=loaded;heroImg.onload=loaded;maskImg.onload=loaded;
+let loadFlags={};
+function loadedOnce(k){if(loadFlags[k])return;loadFlags[k]=true;loaded()}
+mapImg.onload=()=>loadedOnce('map');heroImg.onload=()=>loadedOnce('hero');maskImg.onload=()=>loadedOnce('mask');
+if(mapImg.complete&&mapImg.naturalWidth)loadedOnce('map');
+if(heroImg.complete&&heroImg.naturalWidth)loadedOnce('hero');
+if(maskImg.complete&&maskImg.naturalWidth)loadedOnce('mask');
 mapImg.onerror=()=>toast('マップ画像を読み込めません');
 heroImg.onerror=()=>toast('主人公画像を読み込めません');
 maskImg.onerror=()=>toast('当たり判定を読み込めません');
