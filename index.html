@@ -51,7 +51,7 @@ canvas{width:100%;height:100%;display:block}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
 <main id="app">
-<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v37</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
+<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v38</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
 <label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
 <div id="frame">
 <canvas id="c" width="832" height="640"></canvas>
@@ -95,29 +95,29 @@ const dirs={up:false,down:false,left:false,right:false};
 const audio=()=>window.GameAudio||null;
 const sfx=n=>{const a=audio();if(a)a.play(n)};
 const items=[
- {id:'corpse',name:'毛布の下のもの',x:150,y:220,area:'living',clue:true,lines:()=>found.diary
+ {id:'corpse',name:'毛布の下のもの',x:175,y:245,area:'living',clue:true,lines:()=>found.diary
    ?['毛布の下で、人はもう動かない。','メモにあった「ご主人」。この人が、クロを飼っていた人だ。','毛布の形が、ところどころ不自然に崩れている。見てはいけない気がして、目をそらした。']
    :['ソファの上に、毛布をかぶった人が横たわっている。','声をかけても、返事はない。触れた手は、氷のように冷たかった。','この人は、もう死んでいる。——どうして、僕はこんなに落ち着いているんだろう。']},
- {id:'shelf',name:'飾り棚',x:135,y:75,area:'living',lines:['猫の写真集と、古い文庫本が並んでいる。','本の背表紙に、爪で引っかいたような跡がある。']},
- {id:'plant',name:'観葉植物',x:105,y:120,area:'living',lines:['葉の先が枯れている。水をもらえなくなって、ずいぶん経つらしい。','鉢の影に、黒い毛が少しまとまっている。']},
- {id:'photo',name:'写真立て',x:255,y:85,area:'living',clue:true,lines:()=>found.mirror
+ {id:'shelf',name:'飾り棚',x:185,y:75,area:'living',lines:['猫の写真集と、古い文庫本が並んでいる。','本の背表紙に、爪で引っかいたような跡がある。']},
+ {id:'plant',name:'観葉植物',x:70,y:95,area:'living',lines:['葉の先が枯れている。水をもらえなくなって、ずいぶん経つらしい。','鉢の影に、黒い毛が少しまとまっている。']},
+ {id:'photo',name:'写真立て',x:245,y:78,area:'living',clue:true,lines:()=>found.mirror
    ?['写真の中で、男の子が黒猫を抱いて笑っている。','この男の子の顔は、僕の顔だ。','でも、僕はこの写真を撮られた記憶がない。']
    :['男の子が黒猫を抱いて笑っている写真だ。','黒猫の首には、小さな鈴のついた首輪。','……この男の子、僕に似ている。']},
- {id:'clock',name:'壁掛け時計',x:340,y:85,area:'living',lines:['針は午前2時17分で止まっている。','電池が切れたのか、それとも——この家では、時間が止まっているのか。']},
- {id:'phone',name:'スマートフォン',x:300,y:220,area:'living',lines:['画面は真っ暗で、電源が入らない。','充電器はつながれたまま、コードの先が床に落ちている。']},
- {id:'collar',name:'首輪',x:565,y:175,area:'bedroom',clue:true,lines:['ベッドの上に、小さな首輪が置かれている。鈴がひとつ。','裏側に名前が彫られている。——「クロ」。','手に取ると、鈴がちりんと鳴った。胸の奥が、きゅっと痛んだ。']},
- {id:'wardrobe',name:'クローゼット',x:670,y:100,area:'bedroom',lines:['大人の服が並んでいる。どれも、長い間袖を通されていない。','下の段に、猫用のおもちゃがひとつ転がっている。']},
- {id:'diary',name:'飼育メモ',x:700,y:220,area:'bedroom',clue:true,lines:['机の上に、几帳面な字のメモが残されている。','「クロ、今日もよく食べた。呼ぶと返事をする。賢い子だ」','最後のページの日付は、ずっと前で止まっている。']},
+ {id:'clock',name:'壁掛け時計',x:335,y:80,area:'living',lines:['針は午前2時17分で止まっている。','電池が切れたのか、それとも——この家では、時間が止まっているのか。']},
+ {id:'phone',name:'スマートフォン',x:200,y:185,area:'living',lines:['画面は真っ暗で、電源が入らない。','充電器はつながれたまま、コードの先が床に落ちている。']},
+ {id:'collar',name:'首輪',x:600,y:160,area:'bedroom',clue:true,lines:['ベッドの上に、小さな首輪が置かれている。鈴がひとつ。','裏側に名前が彫られている。——「クロ」。','手に取ると、鈴がちりんと鳴った。胸の奥が、きゅっと痛んだ。']},
+ {id:'wardrobe',name:'クローゼット',x:705,y:70,area:'bedroom',lines:['大人の服が並んでいる。どれも、長い間袖を通されていない。','下の段に、猫用のおもちゃがひとつ転がっている。']},
+ {id:'diary',name:'飼育メモ',x:760,y:235,area:'bedroom',clue:true,lines:['机の上に、几帳面な字のメモが残されている。','「クロ、今日もよく食べた。呼ぶと返事をする。賢い子だ」','最後のページの日付は、ずっと前で止まっている。']},
  {id:'mirror',name:'姿見',x:490,y:240,area:'bedroom',clue:true,lines:()=>found.collar
    ?['鏡の中の僕の首に、鈴のついた首輪が見える。','瞬きをしたら、消えていた。','でも、耳の奥で鈴の音がしている。ちりん、ちりん、と。']
    :['鏡はひどく曇っている。指でぬぐうと、僕の姿が映った。','……一瞬だけ、足元に黒い猫がいるように見えた。','振り返っても、誰もいない。']},
- {id:'window',name:'窓',x:735,y:130,area:'bedroom',lines:['雨粒が窓を伝っている。外は真っ暗で、街灯の光も見えない。','この家だけが、夜の中に取り残されているみたいだ。']},
- {id:'hallrug',name:'玄関の扉',x:410,y:150,area:'hall',lines:['廊下の先にある、玄関の扉。足元のマットの端がめくれている。','爪で引っかいたような跡が、扉の下の方に残っている。']},
- {id:'sink',name:'流し台',x:130,y:510,area:'kitchen',lines:['洗い物が積まれている。水は、もう出ない。','蛇口の根元に、黒い毛が一本絡まっている。']},
- {id:'bowl',name:'餌入れ',x:285,y:500,area:'kitchen',clue:true,lines:['床に、猫の餌入れと水入れが並んでいる。どちらも空っぽで、乾ききっている。','器の周りの床に、爪痕が何重にも刻まれている。','お腹が、すいていたんだ。ずっと、ずっと。']},
- {id:'table',name:'食卓',x:420,y:420,area:'kitchen',lines:['椅子が一脚、倒れたままになっている。','テーブルの上には、飲みかけのまま固まったコップ。']},
- {id:'fridge',name:'冷蔵庫',x:735,y:500,area:'kitchen',clue:true,lines:['中はほとんど空だ。奥に、猫用パウチが一つだけ残っている。','扉は閉まっていた。猫の力では、開けられなかったはずだ。','食べ物は、ここにあったのに。届かなかったんだ。']},
- {id:'stove',name:'コンロ',x:565,y:510,area:'kitchen',lines:['鍋の中身は乾ききっている。','最後に火を使ったのは、いつだろう。']}
+ {id:'window',name:'窓',x:790,y:105,area:'bedroom',lines:['雨粒が窓を伝っている。外は真っ暗で、街灯の光も見えない。','この家だけが、夜の中に取り残されているみたいだ。']},
+ {id:'hallrug',name:'玄関の扉',x:412,y:120,area:'hall',lines:['廊下の先にある、玄関の扉。足元のマットの端がめくれている。','爪で引っかいたような跡が、扉の下の方に残っている。']},
+ {id:'sink',name:'流し台',x:145,y:575,area:'kitchen',lines:['洗い物が積まれている。水は、もう出ない。','蛇口の根元に、黒い毛が一本絡まっている。']},
+ {id:'bowl',name:'餌入れ',x:300,y:405,area:'kitchen',clue:true,lines:['床に、猫の餌入れと水入れが並んでいる。どちらも空っぽで、乾ききっている。','器の周りの床に、爪痕が何重にも刻まれている。','お腹が、すいていたんだ。ずっと、ずっと。']},
+ {id:'table',name:'食卓',x:500,y:455,area:'kitchen',lines:['椅子が一脚、倒れたままになっている。','テーブルの上には、飲みかけのまま固まったコップ。']},
+ {id:'fridge',name:'冷蔵庫',x:765,y:575,area:'kitchen',clue:true,lines:['中はほとんど空だ。奥に、猫用パウチが一つだけ残っている。','扉は閉まっていた。猫の力では、開けられなかったはずだ。','食べ物は、ここにあったのに。届かなかったんだ。']},
+ {id:'stove',name:'コンロ',x:605,y:575,area:'kitchen',lines:['鍋の中身は乾ききっている。','最後に火を使ったのは、いつだろう。']}
 ];
 const clueCount=()=>Object.keys(found).length;
 function area(){if(player.y<285&&player.x<390)return'living';if(player.y<315&&player.x>455)return'bedroom';if(player.y<350)return'hall';return'kitchen'}
