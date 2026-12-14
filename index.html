@@ -27,7 +27,7 @@ body.started #controls,body.started #hint{visibility:visible}
 #pad.blank{visibility:hidden}
 #actions{display:flex;gap:6px;align-items:center}
 #actions.btn{font-size:12px;padding:10px 11px}
-#act{height:74px;width:74px;border-radius:50%;font-size:15px;background:#6f482b;border:2px solid #d1a16b}
+#inspect{height:74px;width:74px;border-radius:50%;font-size:15px;background:#6f482b;border:2px solid #d1a16b}
 #title,#ending{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:radial-gradient(ellipse at center,#1d150fee,#0a0806f5);flex-direction:column;z-index:8}
 #title h1{font-size:clamp(26px,6vw,42px);letter-spacing:.3em;font-weight:500;margin:0 0 12px;text-shadow:3px 3px #5e3a22}
 #title p{font-size:12.5px;line-height:2;color:#d8bc9c}
@@ -57,7 +57,7 @@ body.started #controls,body.started #hint{visibility:visible}
 @media(min-width:700px){#controls{justify-content:center;gap:90px}#pad{transform:scale(1.08)}}
 </style></head><body>
 <main id="app">
-<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v44</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
+<div id="hud"><b>ゆめのあとさき</b><span style="color:#8a7355;font-size:10px">v45</span><span id="room">廊下</span><span id="clues">手がかり 0 / 7</span>
 <label id="vol">音量 <input id="volume" type="range" min="0" max="100" value="70" aria-label="音量"></label></div>
 <div id="frame">
 <canvas id="c" width="832" height="640"></canvas>
@@ -82,7 +82,6 @@ body.started #controls,body.started #hint{visibility:visible}
 <button class="btn" id="journal">手帳</button>
 <button class="btn" id="run">走る</button>
 <button class="btn" id="inspect">調べる</button>
-<button class="btn" id="act">決定</button>
 </div></div>
 <div id="hint">矢印キー / WASD または方向ボタンで移動　・　Shift / 「走る」長押しで早歩き　・　家具の近くで「調べる」</div>
 </main>
@@ -239,7 +238,7 @@ if(d<dist){dist=d;nearest=it}}
 return{nearest,dist}}
 function updatePrompt(){const{nearest,dist}=nearestItem();
 const el=$('prompt');
-if(started&&!dialog&&nearest&&dist<(nearest.id==='hallrug'?120:88)){el.textContent=(nearest.id==='hallrug'&&clueCount()>=7?'玄関の扉を開ける':nearest.name+'を調べる');el.style.opacity=1}
+if(started&&!dialog&&nearest&&dist<(nearest.id==='hallrug'?120:88)){el.textContent=nearest.name;el.style.opacity=1}
 else el.style.opacity=0}
 function inspect(){
 if(dialog){advanceDialog();return}
@@ -256,7 +255,6 @@ if(nearest.clue)showClueArt(nearest,openDialog);else openDialog();
 updateHud();return}
 show(['近くに調べられるものはない。'],'')}
 $('inspect').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
-$('act').addEventListener('pointerdown',e=>{e.preventDefault();inspect()});
 $('journal').addEventListener('pointerdown',e=>{e.preventDefault();if(dialog){advanceDialog();return}
 sfx('click');
 const labels={corpse:'毛布の下の遺体',photo:'男の子と黒猫の写真',collar:'鈴のついた首輪「クロ」',diary:'飼育メモ',mirror:'鏡に映ったもの',bowl:'空っぽの餌入れ',fridge:'開けられなかった冷蔵庫'};
