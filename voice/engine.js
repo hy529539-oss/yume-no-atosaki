@@ -220,7 +220,7 @@ function synthesizeV3(text, params){
   // continuous state
   let phase=0, curF=[...segs[0].formants], curF0=segs[0].f0, curAmp=0, curNoise=0;
   const filters=[0,1,2].map(i=>biquadBP(curF[i],[7,10,13][i]*(0.6+p.hardness*1.2),sr));
-  const gains=[1,0.5,0.24];
+  const gains=[1,0.75,0.45];
   let noiseF=biquadBP(4000,1.0,sr), lp=0, pos=0;
   for(const seg of segs){
     const len=Math.floor(seg.dur*sr);
@@ -234,10 +234,10 @@ function synthesizeV3(text, params){
         if(seg.noiseFreq){ const nf=biquadBP(seg.noiseFreq,1.0,sr);
           noiseF.b0=nf.b0;noiseF.b1=nf.b1;noiseF.b2=nf.b2;noiseF.a1=nf.a1;noiseF.a2=nf.a2; } }
       phase+=curF0/sr; const ph=phase%1;
-      const src=Math.sin(2*Math.PI*ph)*0.75+Math.sin(4*Math.PI*ph)*0.28+Math.sin(6*Math.PI*ph)*0.12;
+      const src=Math.sin(2*Math.PI*ph)*0.7+Math.sin(4*Math.PI*ph)*0.42+Math.sin(6*Math.PI*ph)*0.26+Math.sin(8*Math.PI*ph)*0.14;
       let y=0; for(let j=0;j<3;j++) y+=gains[j]*runBP(filters[j],src);
       y=y*curAmp*2.4 + runBP(noiseF,noise())*curNoise;
-      lp+=0.3*(y-lp); out[pos]=lp*1.7;
+      lp+=0.62*(y-lp); out[pos]=lp*1.25;
     }
   }
   let peak=0; for(const v of out) peak=Math.max(peak,Math.abs(v));
