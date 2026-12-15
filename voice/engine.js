@@ -178,6 +178,74 @@ function makeConsonant(c,p,sr){
   // w / y glide: short vowel-like
   return makeVowel(c==='w'?'u':'i',1,2,p,185*p.pitch,sr,false);
 }
+
+// ---- v3 continuous model: one glottal source, continuous formant filters, no per-mora envelopes ----
+function synthesizeV3(text, params){
+  const p=Object.assign({speed:1,pitch:1,intonation:1,hardness:0.5,emotion:0.3,pause:1,final:0},params||{});
+  const sr=22050, kana=toKana(text), morae=parseMora(kana);
+  const baseF0=268*p.pitch;
+  const moraDur=0.13/p.speed;
+  const segs=[]; // {dur, formants[3], f0, amp, noiseAmp, noiseFreq}
+  const spoken=morae.filter(m=>m.type==='mora'||m.type==='n').length||1;
+  let idx=0;
+  const F=v=>FORMANTS[v].map(f=>f*1.16);
+  for(let mi=0;mi<morae.length;mi++){
+    const m=morae[mi];
+    if(m.type==='pause'){ segs.push({dur:(m.mark==='、'?0.2:m.mark===' '?0.1:0.36)*p.pause/p.speed,amp:0,formants:F('a'),f0:baseF0,noiseAmp:0}); continue; }
+    if(m.type==='sokuon'){ segs.push({dur:moraDur*0.65,amp:0.02,formants:F('u'),f0:baseF0,noiseAmp:0}); continue; }
+    if(m.type==='long'){ const prev=[...morae.slice(0,mi)].reverse().find(x=>x.type==='mora');
+      if(prev) segs.push({dur:moraDur*0.9,amp:1,formants:F(prev.v),f0:f0At(idx,spoken,p,baseF0),noiseAmp:0}); continue; }
+    idx++;
+    const f0=f0At(idx,spoken,p,baseF0);
+    if(m.type==='n'){ segs.push({dur:moraDur*0.95,amp:0.75,formants:[300,1100,2600],f0:f0*0.97,noiseAmp:0}); continue; }
+    const c=m.c;
+    if(c){
+      if('s sh ch ts f h z j'.split(' ').includes(c)){
+        const nf={'s':6000,'sh':3600,'ch':3400,'ts':5400,'f':5000,'h':1700,'z':5000,'j':3200}[c];
+        segs.push({dur:0.07/p.speed,amp:(c==='z'||c==='j')?0.55:0.12,formants:F(m.v),f0,noiseAmp:0.16,noiseFreq:nf});
+      } else if('ktpgdb'.includes(c)){
+        segs.push({dur:0.045/p.speed,amp:0.03,formants:F(m.v),f0,noiseAmp:0.05,noiseFreq:2400});
+      } else if(c==='m'||c==='n'){
+        segs.push({dur:0.05/p.speed,amp:0.7,formants:[300,1100,2600],f0:f0*0.97,noiseAmp:0});
+      } else if(c==='r'){
+        segs.push({dur:0.045/p.speed,amp:0.8,formants:[500,1500,2700],f0,noiseAmp:0});
+      } else { // w y
+        segs.push({dur:0.05/p.speed,amp:0.9,formants:F(c==='w'?'u':'i'),f0,noiseAmp:0});
+      }
+    }
+    segs.push({dur:moraDur*(c?0.95:1.05),amp:1,formants:F(m.v),f0,noiseAmp:0});
+  }
+  const total=segs.reduce((a,s)=>a+s.dur,0)+0.12;
+  const n=Math.ceil(total*sr), out=new Float32Array(n);
+  // continuous state
+  let phase=0, curF=[...segs[0].formants], curF0=segs[0].f0, curAmp=0, curNoise=0;
+  const filters=[0,1,2].map(i=>biquadBP(curF[i],[7,10,13][i]*(0.6+p.hardness*1.2),sr));
+  const gains=[1,0.5,0.24];
+  let noiseF=biquadBP(4000,1.0,sr), lp=0, pos=0;
+  for(const seg of segs){
+    const len=Math.floor(seg.dur*sr);
+    for(let i=0;i<len&&pos<n;i++,pos++){
+      const k=1-Math.exp(-1/(sr*0.018)); // 18ms smoothing: no clicks, no per-mora thump
+      for(let j=0;j<3;j++) curF[j]+=(seg.formants[j]-curF[j])*k;
+      curF0+=(seg.f0-curF0)*k; curAmp+=(seg.amp-curAmp)*(1-Math.exp(-1/(sr*0.012)));
+      curNoise+=((seg.noiseAmp||0)-curNoise)*k;
+      if(pos%64===0){ for(let j=0;j<3;j++){ const nf=biquadBP(curF[j],[7,10,13][j]*(0.6+p.hardness*1.2),sr);
+        filters[j].b0=nf.b0;filters[j].b1=nf.b1;filters[j].b2=nf.b2;filters[j].a1=nf.a1;filters[j].a2=nf.a2; }
+        if(seg.noiseFreq){ const nf=biquadBP(seg.noiseFreq,1.0,sr);
+          noiseF.b0=nf.b0;noiseF.b1=nf.b1;noiseF.b2=nf.b2;noiseF.a1=nf.a1;noiseF.a2=nf.a2; } }
+      phase+=curF0/sr; const ph=phase%1;
+      const src=Math.exp(-ph*3.0)-0.2*Math.exp(-ph*8);
+      let y=0; for(let j=0;j<3;j++) y+=gains[j]*runBP(filters[j],src);
+      y=y*curAmp*2.4 + runBP(noiseF,noise())*curNoise;
+      lp+=0.3*(y-lp); out[pos]=lp*1.7;
+    }
+  }
+  let peak=0; for(const v of out) peak=Math.max(peak,Math.abs(v));
+  const g=peak>0?0.82/peak:1;
+  for(let i=0;i<n;i++) out[i]=Math.tanh(out[i]*g*1.1);
+  return {samples:out,sampleRate:sr,kana,moraCount:spoken};
+}
+
 function toWav(samples,sr){
   const buf=new ArrayBuffer(44+samples.length*2); const v=new DataView(buf);
   const wstr=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
@@ -188,6 +256,6 @@ function toWav(samples,sr){
   for(let i=0;i<samples.length;i++) v.setInt16(44+i*2, Math.max(-1,Math.min(1,samples[i]))*32767, true);
   return new Blob([buf],{type:'audio/wav'});
 }
-global.Yumegoe={synthesize,toWav,toKana,parseMora,version:'2.0.0',modelName:'靴べらのホルマリン漬け v2 (formant model)'};
+global.Yumegoe={synthesize:synthesizeV3,toWav,toKana,parseMora,version:'3.0.0',modelName:'靴べらのホルマリン漬け v2 (formant model)'};
 if(typeof module!=='undefined') module.exports=global.Yumegoe;
 })(typeof window!=='undefined'?window:globalThis);
