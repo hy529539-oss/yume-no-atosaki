@@ -71,7 +71,7 @@ function synthesize(text, params){
   const sr=22050;
   const kana=toKana(text);
   const morae=parseMora(kana);
-  const baseF0=200*p.pitch; // Rin recordings 001-030
+  const baseF0=228*p.pitch; // Rin recordings 001-030
   const moraDur=0.15/p.speed;
   const chunks=[]; let total=0;
   const push=(dur,fn)=>{chunks.push({dur,fn}); total+=dur;};
@@ -97,11 +97,18 @@ function synthesize(text, params){
   const n=Math.ceil(total*sr)+sr*0.15;
   const out=new Float32Array(n);
   let pos=0;
+  const xf=Math.floor(sr*0.008); // 8ms crossfade to remove clicks at chunk boundaries
   for(const ch of chunks){
     const len=Math.floor(ch.dur*sr);
-    for(let i=0;i<len && pos+i<n;i++) out[pos+i]=ch.fn(i/len, i/sr);
+    for(let i=0;i<len && pos+i<n;i++){
+      const v=ch.fn(i/len, i/sr);
+      if(i<xf && pos>0){ const a=i/xf; out[pos+i]=out[pos+i]*(1-a)+v*a; }
+      else out[pos+i]=v;
+    }
     pos+=len;
   }
+  // gentle lowpass to soften remaining transients
+  let lp=0; for(let i=0;i<n;i++){ lp+=0.35*(out[i]-lp); out[i]=lp*1.6; }
   // vocaloid-like chorus sheen: short detuned echo layers
   const mix=new Float32Array(n);
   for(let i=0;i<n;i++){ let y=out[i];
