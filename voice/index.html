@@ -45,6 +45,9 @@ a{color:#cdd6ff}
 <button id="dlv" class="ghost" disabled>動画として保存</button>
 </div>
 <audio id="audio" style="display:none"></audio>
+<video id="vprev" controls playsinline style="display:none;width:100%;border-radius:12px;margin-top:12px;background:#000"></video>
+<div class="row"><button id="savev" disabled style="display:none">写真アプリに保存</button></div>
+<small id="vhint"></small>
 </div>
 
 <div class="card"><h2 style="margin:4px 0">声の調整</h2>
@@ -136,94 +139,90 @@ renderHist();
 function renderData(){
  const d=JSON.parse(localStorage.getItem('yumegoe_data')||'[]');
  $('dataset').innerHTML=d.length?d.map((x,i)=>'<small>'+(i+1)+'. '+x.file+' — '+x.text+'</small>').join(''):'<small>データセットは空です</small>';
- $('adminstatus').textContent='モデル：ホルマリン v2.0.0／学習状況：追加学習未実施（フォルマントモデル）／データ '+d.length+' 件';
+ $('adminstatus').textContent='モデル：ホルマリン v3.4／学習状況：追加学習未実施（フォルマントモデル）／データ '+d.length+' 件';
 }
 $('adddata').onclick=()=>{
  const f=$('upfile').files[0],t=$('uptext').value.trim();
  if(!f||!t){$('adminstatus').textContent='音声ファイルと読み上げ文章の両方が必要です';return;}
  const d=JSON.parse(localStorage.getItem('yumegoe_data')||'[]');
  d.push({file:f.name,text:t});localStorage.setItem('yumegoe_data',JSON.stringify(d));
-$('dlv').onclick=async()=>{
- if(!currentBlob)return;
- $('status').textContent='動画を作成中…（再生しながら録画します）';
- const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
- const ctx=cv.getContext('2d');
- const actx=new (window.AudioContext||window.webkitAudioContext)();
- const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
- const src=actx.createBufferSource();src.buffer=buf;
- const dest=actx.createMediaStreamDestination();src.connect(dest);
- const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
- const mime=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
- const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];
- rec.ondataavailable=e=>chunks.push(e.data);
- const done=new Promise(r=>rec.onstop=r);
- const t0=performance.now();
- (function draw(){
-   const t=(performance.now()-t0)/1000;
-   ctx.fillStyle='#0b0b0f';ctx.fillRect(0,0,1280,720);
-   ctx.fillStyle='#f2f2f5';ctx.font='bold 54px sans-serif';ctx.textAlign='center';
-   ctx.fillText('靴べらのホルマリン漬け',640,180);
-   ctx.font='34px sans-serif';ctx.fillStyle='#c9c9d2';
-   const txt=$('text').value;ctx.fillText(txt.slice(0,28),640,300);
-   if(txt.length>28)ctx.fillText(txt.slice(28,56),640,355);
-   const data=buf.getChannelData(0),sr=buf.sampleRate,mid=Math.floor(t*sr);
-   ctx.strokeStyle='#e8e8f0';ctx.lineWidth=3;ctx.beginPath();
-   for(let x=0;x<1000;x++){const v=data[mid+Math.floor((x-500)*sr/60)]||0;
-     const y=520-v*180;x===0?ctx.moveTo(140+x,y):ctx.lineTo(140+x,y);}
-   ctx.stroke();
-   if(t<buf.duration+0.2)requestAnimationFrame(draw);
- })();
- rec.start();src.start();
- src.onended=()=>setTimeout(()=>rec.stop(),250);
- await done;
- const blob=new Blob(chunks,{type:mime});
- const file=new File([blob],'kutsubera-voice.'+(mime==='video/mp4'?'mp4':'webm'),{type:mime});
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
- else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
- $('status').textContent='動画を保存しました';
-};
-renderData();
+ renderData();
 };
 $('testvoice').onclick=()=>generate('こんにちは。ここは、静かな廃病院です。');
 
+// Video export: create first, then save on a fresh tap.
+// iOS Safari can reject navigator.share() when it is called long after the
+// original tap (recording takes seconds), so the old one-tap flow could
+// silently do nothing. The explicit save button below fixes that, and any
+// failure is shown instead of swallowed.
+let currentVideoFile=null,currentVideoUrl=null;
 $('dlv').onclick=async()=>{
  if(!currentBlob)return;
+ $('dlv').disabled=true;$('error').textContent='';
  $('status').textContent='動画を作成中…（再生しながら録画します）';
- const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
- const ctx=cv.getContext('2d');
- const actx=new (window.AudioContext||window.webkitAudioContext)();
- const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
- const src=actx.createBufferSource();src.buffer=buf;
- const dest=actx.createMediaStreamDestination();src.connect(dest);
- const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
- const mime=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
- const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];
- rec.ondataavailable=e=>chunks.push(e.data);
- const done=new Promise(r=>rec.onstop=r);
- const t0=performance.now();
- (function draw(){
-   const t=(performance.now()-t0)/1000;
-   ctx.fillStyle='#0b0b0f';ctx.fillRect(0,0,1280,720);
-   ctx.fillStyle='#f2f2f5';ctx.font='bold 54px sans-serif';ctx.textAlign='center';
-   ctx.fillText('靴べらのホルマリン漬け',640,180);
-   ctx.font='34px sans-serif';ctx.fillStyle='#c9c9d2';
-   const txt=$('text').value;ctx.fillText(txt.slice(0,28),640,300);
-   if(txt.length>28)ctx.fillText(txt.slice(28,56),640,355);
-   const data=buf.getChannelData(0),sr=buf.sampleRate,mid=Math.floor(t*sr);
-   ctx.strokeStyle='#e8e8f0';ctx.lineWidth=3;ctx.beginPath();
-   for(let x=0;x<1000;x++){const v=data[mid+Math.floor((x-500)*sr/60)]||0;
-     const y=520-v*180;x===0?ctx.moveTo(140+x,y):ctx.lineTo(140+x,y);}
-   ctx.stroke();
-   if(t<buf.duration+0.2)requestAnimationFrame(draw);
- })();
- rec.start();src.start();
- src.onended=()=>setTimeout(()=>rec.stop(),250);
- await done;
- const blob=new Blob(chunks,{type:mime});
- const file=new File([blob],'kutsubera-voice.'+(mime==='video/mp4'?'mp4':'webm'),{type:mime});
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
- else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
- $('status').textContent='動画を保存しました';
+ try{
+  const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
+  const ctx=cv.getContext('2d');
+  const actx=new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
+  await actx.resume();
+  const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
+  const src=actx.createBufferSource();src.buffer=buf;
+  const dest=actx.createMediaStreamDestination();src.connect(dest);
+  if(!cv.captureStream)throw new Error('このブラウザは動画作成に対応していません');
+  const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const candidates=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  const mime=(window.MediaRecorder&&MediaRecorder.isTypeSupported)?candidates.find(t=>MediaRecorder.isTypeSupported(t)):undefined;
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  const done=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=e=>reject(e.error||new Error('録画に失敗しました'));});
+  const t0=performance.now();
+  (function draw(){
+    const t=(performance.now()-t0)/1000;
+    ctx.fillStyle='#0b0b0f';ctx.fillRect(0,0,1280,720);
+    ctx.fillStyle='#f2f2f5';ctx.font='bold 54px sans-serif';ctx.textAlign='center';
+    ctx.fillText('靴べらのホルマリン漬け',640,180);
+    ctx.font='34px sans-serif';ctx.fillStyle='#c9c9d2';
+    const txt=$('text').value;ctx.fillText(txt.slice(0,28),640,300);
+    if(txt.length>28)ctx.fillText(txt.slice(28,56),640,355);
+    const data=buf.getChannelData(0),sr=buf.sampleRate,mid=Math.floor(t*sr);
+    ctx.strokeStyle='#e8e8f0';ctx.lineWidth=3;ctx.beginPath();
+    for(let x=0;x<1000;x++){const v=data[mid+Math.floor((x-500)*sr/60)]||0;
+      const y=520-v*180;x===0?ctx.moveTo(140+x,y):ctx.lineTo(140+x,y);}
+    ctx.stroke();
+    if(t<buf.duration)requestAnimationFrame(draw);
+  })();
+  rec.start();src.start();
+  const stopRec=()=>{if(rec.state!=='inactive')rec.stop();};
+  src.onended=stopRec;
+  setTimeout(stopRec,buf.duration*1000+150); // hard stop at spoken length
+  await done;
+  const type=rec.mimeType||mime||'video/mp4';
+  const ext=type.includes('mp4')?'mp4':'webm';
+  const blob=new Blob(chunks,{type});
+  if(!blob.size)throw new Error('動画データが空でした。もう一度お試しください');
+  currentVideoFile=new File([blob],'kutsubera-voice.'+ext,{type});
+  if(currentVideoUrl)URL.revokeObjectURL(currentVideoUrl);
+  currentVideoUrl=URL.createObjectURL(blob);
+  const v=$('vprev');v.src=currentVideoUrl;v.style.display='block';
+  const sv=$('savev');sv.style.display='block';sv.disabled=false;
+  $('status').textContent='動画ができました（'+ext.toUpperCase()+'／'+(blob.size/1024).toFixed(0)+'KB）。下の「写真アプリに保存」を押してください。';
+  $('vhint').textContent=ext==='mp4'
+    ?'保存メニューで「ビデオを保存」を選ぶと写真アプリに入ります。うまくいかない場合は上の動画を長押しして保存してください。'
+    :'このブラウザではMP4が作れずWebMになりました。写真アプリに入らない場合は、ファイルとして保存してください。';
+ }catch(e){
+  $('error').textContent='動画作成エラー：'+e.message;$('status').textContent='';
+ }
+ $('dlv').disabled=false;
+};
+$('savev').onclick=async()=>{
+ if(!currentVideoFile)return;
+ // Called directly from this tap, so iOS allows the share sheet.
+ if(navigator.canShare&&navigator.canShare({files:[currentVideoFile]})){
+  try{await navigator.share({files:[currentVideoFile]});$('status').textContent='保存メニューを開きました。「ビデオを保存」を選んでください。';return;}
+  catch(e){if(e&&e.name==='AbortError'){$('status').textContent='保存をキャンセルしました。もう一度押せます。';return;}}
+ }
+ const a=document.createElement('a');a.href=currentVideoUrl;a.download=currentVideoFile.name;a.click();
+ $('status').textContent='ダウンロードを開始しました。写真アプリに入らない場合は上の動画を長押しして保存してください。';
 };
 renderData();
 </script></body></html>
