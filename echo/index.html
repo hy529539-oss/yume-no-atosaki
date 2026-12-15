@@ -43,6 +43,7 @@ a{color:#cdd6ff}
 <button id="stop" class="ghost" disabled>停止</button>
 <button id="dl" disabled>音源を保存（WAV）</button>
 <button id="dlv" class="ghost" disabled>動画として保存</button>
+<button id="dlmp3" class="ghost" disabled>MP3を保存</button>
 </div>
 <audio id="audio" style="display:none"></audio>
 <video id="vprev" controls playsinline style="display:none;width:100%;border-radius:12px;margin-top:12px;background:#000"></video>
@@ -81,6 +82,7 @@ a{color:#cdd6ff}
 
 <small>漢字は内蔵辞書で読みに変換します。辞書にない漢字は読み飛ばされるため、正確に読ませたい場合はひらがな入力がおすすめです。既存キャラクターや声優の声の模倣はしていません。</small>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script src="engine.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -109,7 +111,7 @@ function generate(text){
    if(currentUrl)URL.revokeObjectURL(currentUrl);
    currentUrl=URL.createObjectURL(currentBlob);
    $('audio').src=currentUrl;drawWave(r.samples);
-   for(const id of['play','pause','stop','dl','dlv'])$(id).disabled=false;
+   for(const id of['play','pause','stop','dl','dlv','dlmp3'])$(id).disabled=false;
    $('status').textContent='生成完了（'+(r.samples.length/r.sampleRate).toFixed(1)+'秒／読み：'+r.kana+'）';
    addHist(text);
   }catch(e){$('error').textContent='エラー：'+e.message;$('status').textContent='';}
@@ -157,6 +159,27 @@ $('loadpreset').onclick=()=>{const p=JSON.parse(localStorage.getItem('echo_prese
  if(!p){$('presetstatus').textContent='保存された設定がありません';return;}
  for(const k of Object.keys(p)){const el=$(k);if(el){el.value=p[k];el.dispatchEvent(new Event('input'));}}
  $('presetstatus').textContent='設定を呼び出しました';};
+
+$('dlmp3').onclick=async()=>{
+ if(!currentBlob)return;
+ if(typeof lamejs==='undefined'){$('error').textContent='MP3変換部品を読み込めませんでした。WAVで保存してください';return;}
+ $('status').textContent='MP3を作成中…';
+ const actx=new (window.AudioContext||window.webkitAudioContext)();
+ const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
+ const data=buf.getChannelData(0),enc=new lamejs.Mp3Encoder(1,buf.sampleRate,128);
+ const parts=[];
+ for(let i=0;i<data.length;i+=1152){
+   const chunk=new Int16Array(Math.min(1152,data.length-i));
+   for(let j=0;j<chunk.length;j++)chunk[j]=Math.max(-1,Math.min(1,data[i+j]))*32767;
+   const mp3=enc.encodeBuffer(chunk); if(mp3.length)parts.push(new Uint8Array(mp3));
+ }
+ const end=enc.flush(); if(end.length)parts.push(new Uint8Array(end));
+ const blob=new Blob(parts,{type:'audio/mpeg'});
+ const file=new File([blob],'echo-synth.mp3',{type:'audio/mpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='echo-synth.mp3';a.click();}
+ $('status').textContent='MP3を保存しました';
+};
 renderData();
 };
 $('testvoice').onclick=()=>generate('こんにちは。ここは、静かな廃病院です。');
