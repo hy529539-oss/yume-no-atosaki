@@ -71,7 +71,7 @@ function synthesize(text, params){
   const sr=22050;
   const kana=toKana(text);
   const morae=parseMora(kana);
-  const baseF0=197*p.pitch; // Rin: basic 202Hz, sentences 195Hz
+  const baseF0=200*p.pitch; // Rin recordings 001-030
   const moraDur=0.15/p.speed;
   const chunks=[]; let total=0;
   const push=(dur,fn)=>{chunks.push({dur,fn}); total+=dur;};
