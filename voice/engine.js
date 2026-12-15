@@ -183,12 +183,12 @@ function makeConsonant(c,p,sr){
 function synthesizeV3(text, params){
   const p=Object.assign({speed:1,pitch:1,intonation:1,hardness:0.5,emotion:0.3,pause:1,final:0},params||{});
   const sr=22050, kana=toKana(text), morae=parseMora(kana);
-  const baseF0=242*p.pitch;
+  const baseF0=270*p.pitch;
   const moraDur=0.16/p.speed;
   const segs=[]; // {dur, formants[3], f0, amp, noiseAmp, noiseFreq}
   const spoken=morae.filter(m=>m.type==='mora'||m.type==='n').length||1;
   let idx=0;
-  const F=v=>FORMANTS[v].map(f=>f*1.16);
+  const F=v=>FORMANTS[v].map(f=>f*1.22);
   for(let mi=0;mi<morae.length;mi++){
     const m=morae[mi];
     if(m.type==='pause'){ segs.push({dur:(m.mark==='、'?0.2:m.mark===' '?0.1:0.36)*p.pause/p.speed,amp:0,formants:F('a'),f0:baseF0,noiseAmp:0}); continue; }
@@ -197,16 +197,16 @@ function synthesizeV3(text, params){
       if(prev) segs.push({dur:moraDur*0.9,amp:1,formants:F(prev.v),f0:f0At(idx,spoken,p,baseF0),noiseAmp:0}); continue; }
     idx++;
     const f0=f0At(idx,spoken,p,baseF0);
-    if(m.type==='n'){ segs.push({dur:moraDur*0.95,amp:0.75,formants:[300,1100,2600],f0:f0*0.97,noiseAmp:0}); continue; }
+    if(m.type==='n'){ segs.push({dur:moraDur*0.95,amp:0.92,formants:[300,1100,2600],f0:f0*0.97,noiseAmp:0}); continue; }
     const c=m.c;
     if(c){
       if('s sh ch ts f h z j'.split(' ').includes(c)){
         const nf={'s':6000,'sh':3600,'ch':3400,'ts':5400,'f':5000,'h':1700,'z':5000,'j':3200}[c];
-        segs.push({dur:0.085/p.speed,amp:(c==='z'||c==='j')?0.6:0.15,formants:F(m.v),f0,noiseAmp:0.11,noiseFreq:nf});
+        segs.push({dur:0.085/p.speed,amp:0.92,formants:F(m.v),f0,noiseAmp:0.035,noiseFreq:nf});
       } else if('ktpgdb'.includes(c)){
-        segs.push({dur:0.045/p.speed,amp:0.03,formants:F(m.v),f0,noiseAmp:0.05,noiseFreq:2400});
+        segs.push({dur:0.04/p.speed,amp:0.85,formants:F(m.v),f0,noiseAmp:0});
       } else if(c==='m'||c==='n'){
-        segs.push({dur:0.05/p.speed,amp:0.7,formants:[300,1100,2600],f0:f0*0.97,noiseAmp:0});
+        segs.push({dur:0.05/p.speed,amp:0.92,formants:[300,1100,2600],f0:f0*0.97,noiseAmp:0});
       } else if(c==='r'){
         segs.push({dur:0.045/p.speed,amp:0.8,formants:[500,1500,2700],f0,noiseAmp:0});
       } else { // w y
@@ -225,9 +225,9 @@ function synthesizeV3(text, params){
   for(const seg of segs){
     const len=Math.floor(seg.dur*sr);
     for(let i=0;i<len&&pos<n;i++,pos++){
-      const k=1-Math.exp(-1/(sr*0.018)); // 18ms smoothing: no clicks, no per-mora thump
+      const k=1-Math.exp(-1/(sr*0.03)); // 18ms smoothing: no clicks, no per-mora thump
       for(let j=0;j<3;j++) curF[j]+=(seg.formants[j]-curF[j])*k;
-      curF0+=(seg.f0-curF0)*k; curAmp+=(seg.amp-curAmp)*(1-Math.exp(-1/(sr*0.012)));
+      curF0+=(seg.f0-curF0)*k; curAmp+=(seg.amp-curAmp)*(1-Math.exp(-1/(sr*0.025)));
       curNoise+=((seg.noiseAmp||0)-curNoise)*k;
       if(pos%64===0){ for(let j=0;j<3;j++){ const nf=biquadBP(curF[j],[7,10,13][j]*(0.6+p.hardness*1.2),sr);
         filters[j].b0=nf.b0;filters[j].b1=nf.b1;filters[j].b2=nf.b2;filters[j].a1=nf.a1;filters[j].a2=nf.a2; }
