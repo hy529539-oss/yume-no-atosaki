@@ -183,12 +183,12 @@ function makeConsonant(c,p,sr){
 function synthesizeV3(text, params){
   const p=Object.assign({speed:1,pitch:1,intonation:1,hardness:0.5,emotion:0.3,pause:1,final:0},params||{});
   const sr=22050, kana=toKana(text), morae=parseMora(kana);
-  const baseF0=288*p.pitch;
+  const baseF0=224*p.pitch; // ECHO neutral voice
   const moraDur=0.16/p.speed;
   const segs=[]; // {dur, formants[3], f0, amp, noiseAmp, noiseFreq}
   const spoken=morae.filter(m=>m.type==='mora'||m.type==='n').length||1;
   let idx=0;
-  const F=v=>FORMANTS[v].map(f=>f*1.22);
+  const F=v=>FORMANTS[v].map(f=>f*1.05);
   for(let mi=0;mi<morae.length;mi++){
     const m=morae[mi];
     if(m.type==='pause'){ segs.push({dur:(m.mark==='、'?0.2:m.mark===' '?0.1:0.36)*p.pause/p.speed,amp:0,formants:F('a'),f0:baseF0,noiseAmp:0}); continue; }
