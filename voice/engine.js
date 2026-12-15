@@ -183,7 +183,7 @@ function makeConsonant(c,p,sr){
 function synthesizeV3(text, params){
   const p=Object.assign({speed:1,pitch:1,intonation:1,hardness:0.5,emotion:0.3,pause:1,final:0},params||{});
   const sr=22050, kana=toKana(text), morae=parseMora(kana);
-  const baseF0=270*p.pitch;
+  const baseF0=288*p.pitch;
   const moraDur=0.16/p.speed;
   const segs=[]; // {dur, formants[3], f0, amp, noiseAmp, noiseFreq}
   const spoken=morae.filter(m=>m.type==='mora'||m.type==='n').length||1;
@@ -202,7 +202,7 @@ function synthesizeV3(text, params){
     if(c){
       if('s sh ch ts f h z j'.split(' ').includes(c)){
         const nf={'s':6000,'sh':3600,'ch':3400,'ts':5400,'f':5000,'h':1700,'z':5000,'j':3200}[c];
-        segs.push({dur:0.085/p.speed,amp:0.92,formants:F(m.v),f0,noiseAmp:0.035,noiseFreq:nf});
+        segs.push({dur:0.085/p.speed,amp:0.92,formants:F(m.v),f0,noiseAmp:0,noiseFreq:nf});
       } else if('ktpgdb'.includes(c)){
         segs.push({dur:0.04/p.speed,amp:0.85,formants:F(m.v),f0,noiseAmp:0});
       } else if(c==='m'||c==='n'){
@@ -234,7 +234,7 @@ function synthesizeV3(text, params){
         if(seg.noiseFreq){ const nf=biquadBP(seg.noiseFreq,1.0,sr);
           noiseF.b0=nf.b0;noiseF.b1=nf.b1;noiseF.b2=nf.b2;noiseF.a1=nf.a1;noiseF.a2=nf.a2; } }
       phase+=curF0/sr; const ph=phase%1;
-      const src=Math.exp(-ph*3.0)-0.2*Math.exp(-ph*8);
+      const src=Math.sin(2*Math.PI*ph)*0.75+Math.sin(4*Math.PI*ph)*0.28+Math.sin(6*Math.PI*ph)*0.12;
       let y=0; for(let j=0;j<3;j++) y+=gains[j]*runBP(filters[j],src);
       y=y*curAmp*2.4 + runBP(noiseF,noise())*curNoise;
       lp+=0.3*(y-lp); out[pos]=lp*1.7;

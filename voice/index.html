@@ -42,6 +42,7 @@ a{color:#cdd6ff}
 <button id="pause" class="ghost" disabled>一時停止</button>
 <button id="stop" class="ghost" disabled>停止</button>
 <button id="dl" disabled>音源を保存（WAV）</button>
+<button id="dlv" class="ghost" disabled>動画として保存</button>
 </div>
 <audio id="audio" style="display:none"></audio>
 </div>
@@ -101,7 +102,7 @@ function generate(text){
    if(currentUrl)URL.revokeObjectURL(currentUrl);
    currentUrl=URL.createObjectURL(currentBlob);
    $('audio').src=currentUrl;drawWave(r.samples);
-   for(const id of['play','pause','stop','dl'])$(id).disabled=false;
+   for(const id of['play','pause','stop','dl','dlv'])$(id).disabled=false;
    $('status').textContent='生成完了（'+(r.samples.length/r.sampleRate).toFixed(1)+'秒／読み：'+r.kana+'）';
    addHist(text);
   }catch(e){$('error').textContent='エラー：'+e.message;$('status').textContent='';}
@@ -141,8 +142,88 @@ $('adddata').onclick=()=>{
  const f=$('upfile').files[0],t=$('uptext').value.trim();
  if(!f||!t){$('adminstatus').textContent='音声ファイルと読み上げ文章の両方が必要です';return;}
  const d=JSON.parse(localStorage.getItem('yumegoe_data')||'[]');
- d.push({file:f.name,text:t});localStorage.setItem('yumegoe_data',JSON.stringify(d));renderData();
+ d.push({file:f.name,text:t});localStorage.setItem('yumegoe_data',JSON.stringify(d));
+$('dlv').onclick=async()=>{
+ if(!currentBlob)return;
+ $('status').textContent='動画を作成中…（再生しながら録画します）';
+ const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
+ const ctx=cv.getContext('2d');
+ const actx=new (window.AudioContext||window.webkitAudioContext)();
+ const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
+ const src=actx.createBufferSource();src.buffer=buf;
+ const dest=actx.createMediaStreamDestination();src.connect(dest);
+ const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ const mime=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
+ const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];
+ rec.ondataavailable=e=>chunks.push(e.data);
+ const done=new Promise(r=>rec.onstop=r);
+ const t0=performance.now();
+ (function draw(){
+   const t=(performance.now()-t0)/1000;
+   ctx.fillStyle='#0b0b0f';ctx.fillRect(0,0,1280,720);
+   ctx.fillStyle='#f2f2f5';ctx.font='bold 54px sans-serif';ctx.textAlign='center';
+   ctx.fillText('靴べらのホルマリン漬け',640,180);
+   ctx.font='34px sans-serif';ctx.fillStyle='#c9c9d2';
+   const txt=$('text').value;ctx.fillText(txt.slice(0,28),640,300);
+   if(txt.length>28)ctx.fillText(txt.slice(28,56),640,355);
+   const data=buf.getChannelData(0),sr=buf.sampleRate,mid=Math.floor(t*sr);
+   ctx.strokeStyle='#e8e8f0';ctx.lineWidth=3;ctx.beginPath();
+   for(let x=0;x<1000;x++){const v=data[mid+Math.floor((x-500)*sr/60)]||0;
+     const y=520-v*180;x===0?ctx.moveTo(140+x,y):ctx.lineTo(140+x,y);}
+   ctx.stroke();
+   if(t<buf.duration+0.2)requestAnimationFrame(draw);
+ })();
+ rec.start();src.start();
+ src.onended=()=>setTimeout(()=>rec.stop(),250);
+ await done;
+ const blob=new Blob(chunks,{type:mime});
+ const file=new File([blob],'kutsubera-voice.'+(mime==='video/mp4'?'mp4':'webm'),{type:mime});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
+ $('status').textContent='動画を保存しました';
+};
+renderData();
 };
 $('testvoice').onclick=()=>generate('こんにちは。ここは、静かな廃病院です。');
+
+$('dlv').onclick=async()=>{
+ if(!currentBlob)return;
+ $('status').textContent='動画を作成中…（再生しながら録画します）';
+ const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
+ const ctx=cv.getContext('2d');
+ const actx=new (window.AudioContext||window.webkitAudioContext)();
+ const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
+ const src=actx.createBufferSource();src.buffer=buf;
+ const dest=actx.createMediaStreamDestination();src.connect(dest);
+ const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+ const mime=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
+ const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];
+ rec.ondataavailable=e=>chunks.push(e.data);
+ const done=new Promise(r=>rec.onstop=r);
+ const t0=performance.now();
+ (function draw(){
+   const t=(performance.now()-t0)/1000;
+   ctx.fillStyle='#0b0b0f';ctx.fillRect(0,0,1280,720);
+   ctx.fillStyle='#f2f2f5';ctx.font='bold 54px sans-serif';ctx.textAlign='center';
+   ctx.fillText('靴べらのホルマリン漬け',640,180);
+   ctx.font='34px sans-serif';ctx.fillStyle='#c9c9d2';
+   const txt=$('text').value;ctx.fillText(txt.slice(0,28),640,300);
+   if(txt.length>28)ctx.fillText(txt.slice(28,56),640,355);
+   const data=buf.getChannelData(0),sr=buf.sampleRate,mid=Math.floor(t*sr);
+   ctx.strokeStyle='#e8e8f0';ctx.lineWidth=3;ctx.beginPath();
+   for(let x=0;x<1000;x++){const v=data[mid+Math.floor((x-500)*sr/60)]||0;
+     const y=520-v*180;x===0?ctx.moveTo(140+x,y):ctx.lineTo(140+x,y);}
+   ctx.stroke();
+   if(t<buf.duration+0.2)requestAnimationFrame(draw);
+ })();
+ rec.start();src.start();
+ src.onended=()=>setTimeout(()=>rec.stop(),250);
+ await done;
+ const blob=new Blob(chunks,{type:mime});
+ const file=new File([blob],'kutsubera-voice.'+(mime==='video/mp4'?'mp4':'webm'),{type:mime});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();}
+ $('status').textContent='動画を保存しました';
+};
 renderData();
 </script></body></html>
