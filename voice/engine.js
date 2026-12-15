@@ -71,7 +71,7 @@ function synthesize(text, params){
   const sr=22050;
   const kana=toKana(text);
   const morae=parseMora(kana);
-  const baseF0=185*p.pitch; // original voice pitch
+  const baseF0=212*p.pitch; // original voice pitch
   const moraDur=0.135/p.speed;
   const chunks=[]; let total=0;
   const push=(dur,fn)=>{chunks.push({dur,fn}); total+=dur;};
@@ -102,6 +102,13 @@ function synthesize(text, params){
     for(let i=0;i<len && pos+i<n;i++) out[pos+i]=ch.fn(i/len, i/sr);
     pos+=len;
   }
+  // vocaloid-like chorus sheen: short detuned echo layers
+  const mix=new Float32Array(n);
+  for(let i=0;i<n;i++){ let y=out[i];
+    const d1=Math.floor(sr*0.011), d2=Math.floor(sr*0.023);
+    if(i>d1) y+=out[i-d1]*0.18; if(i>d2) y+=out[i-d2]*0.10;
+    mix[i]=y; }
+  out.set(mix);
   // normalize + soft clip
   let peak=0; for(const v of out) peak=Math.max(peak,Math.abs(v));
   const g=peak>0?0.82/peak:1;
@@ -122,11 +129,12 @@ function makeVowel(v,idx,spoken,p,base,sr,long,cons){
   let phase=0;
   const f0=f0At(idx,spoken,p,base);
   return (t)=>{
-    const f=f0*(1+0.012*Math.sin(t*40)); phase+=f/sr;
+    const vib=1+(0.004+0.014*p.emotion)*Math.sin(2*Math.PI*5.5*(t*0.14))*Math.min(1,t*3);
+    const f=f0*vib*(1+0.004*Math.sin(t*31)); phase+=f/sr;
     const ph=phase%1;
     // glottal-like pulse: sharp fall
     let src=Math.exp(-ph*7)-0.35*Math.exp(-ph*22);
-    src+=0.015*noise();
+    src+=0.045*noise()*(0.5+p.emotion);
     let y=0; for(let i=0;i<3;i++) y+=gains[i]*runBP(filters[i],src);
     const env=Math.min(1,t*14)*Math.min(1,(1-t)*10+0.25);
     return y*env*2.6;
@@ -173,6 +181,6 @@ function toWav(samples,sr){
   for(let i=0;i<samples.length;i++) v.setInt16(44+i*2, Math.max(-1,Math.min(1,samples[i]))*32767, true);
   return new Blob([buf],{type:'audio/wav'});
 }
-global.Yumegoe={synthesize,toWav,toKana,parseMora,version:'1.0.0',modelName:'ゆめごえ v1 (formant model)'};
+global.Yumegoe={synthesize,toWav,toKana,parseMora,version:'2.0.0',modelName:'靴べらのホルマリン漬け v2 (formant model)'};
 if(typeof module!=='undefined') module.exports=global.Yumegoe;
 })(typeof window!=='undefined'?window:globalThis);

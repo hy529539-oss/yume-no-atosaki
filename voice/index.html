@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ゆめごえ | オリジナル音声合成</title>
+<title>靴べらのホルマリン漬け | オリジナル音声合成</title>
 <meta name="description" content="テキストを入力するだけで、オリジナルの機械音声に変換できる無料の日本語音声合成サービス『ゆめごえ』。専用フォルマント音声モデル搭載。">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}
@@ -29,8 +29,8 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 input[type=file],input[type=text]{width:100%;background:#0f0f14;color:#fff;border:1px solid #33333f;border-radius:10px;padding:10px;margin:6px 0}
 a{color:#cdd6ff}
 </style></head><body><main>
-<h1>ゆめごえ</h1>
-<p class="sub">テキストを入力するだけで、オリジナルの機械音声に変換できる日本語音声合成サービスです。専用フォルマント音声モデル「ゆめごえ v1」をブラウザ内で実行します（外部API・ブラウザ標準読み上げは使用しません）。無料・回数制限なし。生成した音声は自由にダウンロードできます。</p>
+<h1>靴べらのホルマリン漬け</h1>
+<p class="sub">テキストを入力するだけで、オリジナルの機械音声に変換できる日本語音声合成サービスです。専用フォルマント音声モデル「ホルマリン v2」をブラウザ内で実行します（外部API・ブラウザ標準読み上げは使用しません）。無料・回数制限なし。生成した音声は商用利用を含め自由に利用・ダウンロードできます。</p>
 
 <div class="card">
 <textarea id="text" maxlength="500">こんにちは。ここは、静かな廃病院です。</textarea>
@@ -62,7 +62,7 @@ a{color:#cdd6ff}
 <div class="card hist"><h2 style="margin:4px 0">生成履歴</h2><div id="hist"></div></div>
 
 <div class="card"><details><summary>管理者：音声データとモデル</summary>
-<small>現在のモデル：ゆめごえ v1（フォルマント合成モデル／学習済みニューラルモデルではありません）。追加学習用データは、利用許諾を得たオリジナル素材のみ登録してください。登録データはこのブラウザ内に保存されます。</small>
+<small>現在のモデル：ホルマリン v2（フォルマント合成モデル／学習済みニューラルモデルではありません）。追加学習用データは、利用許諾を得たオリジナル素材のみ登録してください。登録データはこのブラウザ内に保存されます。</small>
 <label>音声データ（wav/mp3）</label><input type="file" id="upfile" accept="audio/*">
 <label>読み上げ文章</label><input type="text" id="uptext" placeholder="例：こんにちは。ここは、静かな廃病院です。">
 <div class="row"><button id="adddata" class="ghost">データセットに追加</button>
@@ -113,7 +113,7 @@ $('play').onclick=()=>$('audio').play();
 $('pause').onclick=()=>$('audio').pause();
 $('stop').onclick=()=>{const a=$('audio');a.pause();a.currentTime=0;};
 $('dl').onclick=()=>{if(!currentBlob)return;const a=document.createElement('a');
- a.href=currentUrl;a.download='yumegoe.wav';a.click();};
+ a.href=currentUrl;a.download='kutsubera-voice.wav';a.click();};
 function addHist(text){
  const h=JSON.parse(localStorage.getItem('yumegoe_hist')||'[]');
  h.unshift({text,at:new Date().toLocaleString('ja-JP')});
@@ -133,7 +133,7 @@ renderHist();
 function renderData(){
  const d=JSON.parse(localStorage.getItem('yumegoe_data')||'[]');
  $('dataset').innerHTML=d.length?d.map((x,i)=>'<small>'+(i+1)+'. '+x.file+' — '+x.text+'</small>').join(''):'<small>データセットは空です</small>';
- $('adminstatus').textContent='モデル：ゆめごえ v1.0.0／学習状況：追加学習未実施（フォルマントモデル）／データ '+d.length+' 件';
+ $('adminstatus').textContent='モデル：ホルマリン v2.0.0／学習状況：追加学習未実施（フォルマントモデル）／データ '+d.length+' 件';
 }
 $('adddata').onclick=()=>{
  const f=$('upfile').files[0],t=$('uptext').value.trim();
