@@ -71,8 +71,8 @@ function synthesize(text, params){
   const sr=22050;
   const kana=toKana(text);
   const morae=parseMora(kana);
-  const baseF0=228*p.pitch; // Rin recordings 001-030
-  const moraDur=0.15/p.speed;
+  const baseF0=262*p.pitch; // Rin recordings 001-030
+  const moraDur=0.132/p.speed;
   const chunks=[]; let total=0;
   const push=(dur,fn)=>{chunks.push({dur,fn}); total+=dur;};
   let idx=0; const spoken=morae.filter(m=>m.type==='mora'||m.type==='n').length||1;
@@ -113,7 +113,7 @@ function synthesize(text, params){
   const mix=new Float32Array(n);
   for(let i=0;i<n;i++){ let y=out[i];
     const d1=Math.floor(sr*0.011), d2=Math.floor(sr*0.023);
-    if(i>d1) y+=out[i-d1]*0.18; if(i>d2) y+=out[i-d2]*0.10;
+    if(i>d1) y+=out[i-d1]*0.06; if(i>d2) y+=out[i-d2]*0.03;
     mix[i]=y; }
   out.set(mix);
   // normalize + soft clip
@@ -130,18 +130,18 @@ function f0At(idx,spoken,p,base){
   return f;
 }
 function makeVowel(v,idx,spoken,p,base,sr,long,cons){
-  const F=FORMANTS[v]; const hard=0.6+p.hardness*1.4;
+  const F=FORMANTS[v].map(f=>f*1.16); const hard=0.6+p.hardness*1.4;
   const filters=F.map((f,i)=>biquadBP(f*(1+p.hardness*0.06), [7,10,13][i]*hard, sr));
   const gains=[1,0.55,0.28];
   let phase=0;
   const f0=f0At(idx,spoken,p,base);
   return (t)=>{
-    const vib=1+(0.004+0.014*p.emotion)*Math.sin(2*Math.PI*5.5*(t*0.14))*Math.min(1,t*3);
+    const vib=1+(0.002+0.006*p.emotion)*Math.sin(2*Math.PI*5.5*(t*0.14))*Math.min(1,t*3);
     const f=f0*vib*(1+0.004*Math.sin(t*31)); phase+=f/sr;
     const ph=phase%1;
     // glottal-like pulse: sharp fall
     let src=Math.exp(-ph*3.2)-0.22*Math.exp(-ph*9);
-    src+=0.045*noise()*(0.5+p.emotion);
+    src+=0.006*noise();
     let y=0; for(let i=0;i<3;i++) y+=gains[i]*runBP(filters[i],src);
     const env=Math.min(1,t*14)*Math.min(1,(1-t)*10+0.25);
     return y*env*2.6;
@@ -161,7 +161,7 @@ function makeConsonant(c,p,sr){
     const voiced=(c==='z'||c==='j'); let phase=0;
     return (t)=>{ let src=noise();
       if(voiced){ phase+=150/sr; src=src*0.6+(Math.exp(-(phase%1)*7)-0.3)*0.7; }
-      return (runBP(f,src)+0.5*runBP(f2,src))*Math.sin(Math.PI*Math.min(1,t*1.15))*1.5; };
+      return (runBP(f,src)+0.5*runBP(f2,src))*Math.sin(Math.PI*Math.min(1,t*1.15))*0.85; };
   }
   if('ktpgdb'.includes(c)){
     const f=biquadBP(c==='k'||c==='g'?2100:c==='t'||c==='d'?3400:1100,1.2,sr);
