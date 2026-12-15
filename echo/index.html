@@ -1,262 +1,161 @@
-<!doctype html>
-<html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ECHO SYNTH | オリジナル音声合成</title>
-<meta name="description" content="テキストを入力するだけで、オリジナルの機械音声に変換できる無料の日本語音声合成サービス『ECHO SYNTH』。専用フォルマント音声モデル搭載。">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO SYNTH</title>
+<meta name="description" content="ECHO SYNTH 暫定完成版。ブラウザ内で動くオリジナル電子音声合成。">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;background:#0b0b0f;color:#f2f2f5;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
-main{max-width:860px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:28px;margin:8px 0 4px}.sub{color:#9a9aa5;margin:0 0 18px;font-size:14px;line-height:1.6}
-.card{background:#16161d;border:1px solid #26262f;border-radius:16px;padding:16px;margin:14px 0}
-textarea{width:100%;min-height:120px;background:#0f0f14;color:#fff;border:1px solid #33333f;border-radius:12px;padding:12px;font-size:17px;line-height:1.6}
-button{background:#f2f2f5;color:#111;border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:700;cursor:pointer}
-button.ghost{background:#26262f;color:#f2f2f5}
-button:disabled{opacity:.45}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.row button{flex:1;min-width:110px}
-label{display:block;font-size:13px;color:#c9c9d2;margin:12px 0 4px}
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;background:#111;color:#eee;margin:0;padding:20px;max-width:720px;margin:auto}
+h1{font-size:28px;letter-spacing:2px}
+textarea{width:100%;height:110px;font-size:18px;border-radius:10px;padding:12px;box-sizing:border-box}
+button{font-size:18px;padding:14px 22px;border-radius:12px;border:0;background:#7c5cff;color:#fff;margin:8px 8px 8px 0}
+button:disabled{background:#444}
+.note{background:#222;border-radius:10px;padding:12px;line-height:1.7}
+#status{white-space:pre-wrap;line-height:1.7;margin:12px 0}
+label{display:block;margin:14px 0 4px}
 input[type=range]{width:100%}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
-@media(max-width:560px){.grid{grid-template-columns:1fr}}
-canvas{width:100%;height:90px;background:#0f0f14;border-radius:12px}
-#status{color:#9a9aa5;font-size:14px;min-height:20px}
-#error{color:#ff8a8a;font-size:14px}
-.hist div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #26262f;font-size:14px}
-.hist button{padding:8px 12px;font-size:13px;flex:none}
-small{color:#9a9aa5;line-height:1.7;display:block}
-details summary{cursor:pointer;font-weight:700;padding:6px 0}
-input[type=file],input[type=text]{width:100%;background:#0f0f14;color:#fff;border:1px solid #33333f;border-radius:10px;padding:10px;margin:6px 0}
-a{color:#cdd6ff}
-</style></head><body><main>
+small{color:#aaa;line-height:1.7;display:block;margin-top:24px}
+</style>
+<script type="importmap">
+{"imports":{
+"piper-plus":"https://unpkg.com/piper-plus@0.9.1/src/index.js",
+"@piper-plus/g2p":"https://cdn.jsdelivr.net/npm/@piper-plus/g2p@0.5.0/src/index.js",
+"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.mjs"
+}}
+</script>
+</head>
+<body>
 <h1>ECHO SYNTH</h1>
-<p class="sub">テキストを入力するだけで、オリジナルの機械音声に変換できる日本語音声合成サービスです。専用フォルマント音声モデル「ホルマリン v2」をブラウザ内で実行します（外部API・ブラウザ標準読み上げは使用しません）。無料・回数制限なし。生成した音声は商用利用を含め自由に利用・ダウンロードできます。</p>
-
-<div class="card">
-<textarea id="text" maxlength="500">こんにちは。ここは、静かな廃病院です。</textarea>
-<div class="row"><button id="gen">音声を生成</button></div>
-<p id="status"></p><p id="error"></p>
-<canvas id="wave" width="800" height="90"></canvas>
-<div class="row">
-<button id="play" class="ghost" disabled>再生</button>
-<button id="pause" class="ghost" disabled>一時停止</button>
-<button id="stop" class="ghost" disabled>停止</button>
-<button id="dl" disabled>音源を保存（WAV）</button>
-<button id="dlv" class="ghost" disabled>動画として保存</button>
-<button id="dlmp3" class="ghost" disabled>MP3を保存</button>
+<p>暫定完成版 v1.0（zs-v1ニューラル音声＋声質C）</p>
+<div class="note">初回のみ、音声エンジン（約60MB）とモデル（約40MB）、合計約100MBをダウンロードします。Wi-Fiでの利用がおすすめです。2回目以降はブラウザにキャッシュされます。生成はすべてこの端末の中で行われ、文章は外部に送信されません。</div>
+<label for="text">読み上げる文章</label>
+<textarea id="text">今日は良い天気ですね。散歩に行きましょうか？静かな廃病院です。</textarea>
+<label for="speed">話速 <span id="speedVal">1.00</span>倍</label>
+<input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1">
+<div>
+<button id="gen">生成して再生</button>
+<button id="dl" disabled>WAVダウンロード</button>
 </div>
-<audio id="audio" style="display:none"></audio>
-<video id="vprev" controls playsinline style="display:none;width:100%;border-radius:12px;margin-top:12px;background:#000"></video>
-<div class="row"><button id="savev" disabled style="display:none">写真アプリに保存</button></div>
-<small id="vhint"></small>
-</div>
-
-<div class="card"><h2 style="margin:4px 0">声の調整</h2>
-<div class="grid">
-<div><label>話す速度 <span id="v-speed"></span></label><input type="range" id="speed" min="0.6" max="1.6" step="0.05" value="1"></div>
-<div><label>声の高さ <span id="v-pitch"></span></label><input type="range" id="pitch" min="0.7" max="1.5" step="0.05" value="1"></div>
-<div><label>抑揚 <span id="v-intonation"></span></label><input type="range" id="intonation" min="0" max="2" step="0.1" value="1"></div>
-<div><label>電子音成分（硬さ） <span id="v-hardness"></span></label><input type="range" id="hardness" min="0" max="1" step="0.05" value="0.5"></div>
-<div><label>感情表現 <span id="v-emotion"></span></label><input type="range" id="emotion" min="0" max="1" step="0.05" value="0.3"></div>
-<div><label>無音時間 <span id="v-pause"></span></label><input type="range" id="pause" min="0.3" max="2.5" step="0.1" value="1"></div>
-<div><label>文末イントネーション <span id="v-final"></span></label><input type="range" id="final" min="-1" max="1" step="0.1" value="0"></div>
-</div>
-<small>速度・高さ・抑揚・文末はモデル側（音源生成）で、硬さはフォルマント共鳴の鋭さで、無音時間はポーズ長で制御しています。単なる再生速度変更ではありません。</small>
-</div>
-
-<div class="card"><h2 style="margin:4px 0">音声設定プリセット</h2>
-<div class="row"><button id="savepreset" class="ghost">設定を保存</button>
-<button id="loadpreset" class="ghost">設定を呼び出し</button></div>
-<p id="presetstatus" style="color:#9a9aa5;font-size:14px"></p></div>
-<div class="card hist"><h2 style="margin:4px 0">生成履歴</h2><div id="hist"></div></div>
-
-<div class="card"><details><summary>管理者：音声データとモデル</summary>
-<small>現在のモデル：ホルマリン v2（フォルマント合成モデル／学習済みニューラルモデルではありません）。追加学習用データは、利用許諾を得たオリジナル素材のみ登録してください。登録データはこのブラウザ内に保存されます。</small>
-<label>音声データ（wav/mp3）</label><input type="file" id="upfile" accept="audio/*">
-<label>読み上げ文章</label><input type="text" id="uptext" placeholder="例：こんにちは。ここは、静かな廃病院です。">
-<div class="row"><button id="adddata" class="ghost">データセットに追加</button>
-<button id="testvoice" class="ghost">テスト音声を生成</button></div>
-<p id="adminstatus" style="color:#9a9aa5;font-size:14px"></p>
-<div id="dataset"></div>
-</details></div>
-
-<small>漢字は内蔵辞書で読みに変換します。辞書にない漢字は読み飛ばされるため、正確に読ませたい場合はひらがな入力がおすすめです。既存キャラクターや声優の声の模倣はしていません。</small>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
-<script src="engine.js"></script>
-<script>
+<div id="status">「生成して再生」を押すと、初回ダウンロードが始まります。</div>
+<small>
+ライセンス表記：piper-plus（MIT License）、piper-plus-base zs-v1モデル（MIT License）、CAM++話者エンコーダ（Apache License 2.0）。声質は制作者本人の録音から抽出した話者特徴を基にしています。生成音声は商用利用できます（上記ライセンス条件に従ってください）。
+</small>
+<script type="module">
+const EMB_B64="+hg1PT+DpDxfZzo9rSk0O+lsfD1Yfha+2bs6PSZ5WT0Tlwi+AkV3PWu/JD3VdFS+Kmt/PbYVnDvSCyM9raxKPL4nNz05ulG9OhozPQoXmj31+uq8N++OPZjAdL21yrM9m77AvbOeTz2ZeAk9MxRQvSJzcj2zdMk8Sbdau1R7czwrjQ49NjsSPCeSlD11Myq8jIbWvQ2UPT3yKPO9xCFIPYw30z1Wr+08AY7fvZWLy7zFfiQ9VGxePeFZpL3XSQe+Uks8Pel/oz0hViy+97ShvBVYAL1jlWY9ZoyTvburBD3NCRU+3+DQPLH887wGUZo9I4grvdlJczqv9qK9+YE9vj2kx7xpjq09x8WRPRArC76/ax8+cC72u/Llx7xvxRY968oVOWEN4L0aDB29DEibvMT5lD1J1n86zOxVvVc2Mb163AE+no0DO/g1uz0GXAO+7mWaPFPu6T3+Vlq96yXpvAgDGb4dXfK9yi46vfwmqTz/k8+9wCIFvjEtEbzb/km9vNT7PMqZ7LwzSgW8MvGMvcEUCj0Wvz697STQO/FWZby0BpO9gtsuvVG/DT2OLok7MVitvXxc9T1beLS8QLddPQZlJr2whoS96dRBvQIPrj2zD4s98hodvVMxir0nrro9LkZTvHESmry5Eu8866VuPdoNqb2UXY69v+g/vZNoKz3ID9A8cDr9vJV//bxM4ta9T1bfPIuYHrzpyQe8PX7MPQNlED6sxJ29YD2cPfcmgT3y7hO9d+bxvWY/Er45JxS9hxX5vI3B0DxHaEI8jZbGPCM8ET3JjNG5Ui7APJSftT0SqJq9a0ZOPa52IL4Lg0K9fmPUvdzSsb1kmGG9KPIlvVHc6L2kl7u9cYNovNWq5zwezwq+FYbdvJHApj0S8ZI9OpehPIiNuD0z13c9zhtMPStbo7wHPr09QKe2POsH0b2AGmo9SnqfveyDoTzv8yI8I2IoPLohxD2g+9u8q7DVu/gjQr2d4uM8kEeUO2GcaD0LLIq9aG6NvOSNVb58MGM9";
+const MODEL_URL="https://huggingface.co/ayousanz/piper-plus-base/resolve/main/releases/zs-v1/base.onnx";
+let tts=null,lastWav=null;
 const $=id=>document.getElementById(id);
-let currentUrl=null,currentBlob=null;
-const params=()=>({speed:+$('speed').value,pitch:+$('pitch').value,intonation:+$('intonation').value,
- hardness:+$('hardness').value,emotion:+$('emotion').value,pause:+$('pause').value,final:+$('final').value});
-for(const id of['speed','pitch','intonation','hardness','emotion','pause','final']){
- const upd=()=>$('v-'+id).textContent='('+$ (id).value+')'; $(id).addEventListener('input',upd); upd();
+const status=m=>{$("status").textContent=m;};
+$("speed").oninput=e=>{$("speedVal").textContent=Number(e.target.value).toFixed(2);};
+function embedding(){
+  const bin=atob(EMB_B64),buf=new ArrayBuffer(bin.length),u=new Uint8Array(buf);
+  for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  return new Float32Array(buf);
 }
-function drawWave(samples){
- const c=$('wave'),ctx=c.getContext('2d');ctx.fillStyle='#0f0f14';ctx.fillRect(0,0,c.width,c.height);
- ctx.strokeStyle='#e8e8f0';ctx.beginPath();
- const step=Math.floor(samples.length/c.width)||1;
- for(let x=0;x<c.width;x++){let mx=0;for(let i=0;i<step;i+=Math.max(1,step>>4))mx=Math.max(mx,Math.abs(samples[x*step+i]||0));
-  const y=mx*c.height*0.48;ctx.moveTo(x,c.height/2-y);ctx.lineTo(x,c.height/2+y);}
- ctx.stroke();
+// --- 声質C再現: リサンプル(ピッチ+フォルマント上方) + WSOLAで長さ復元 ---
+function resampleUp(x,ratio){
+  const n=Math.floor(x.length/ratio),y=new Float32Array(n);
+  for(let i=0;i<n;i++){const p=i*ratio,j=Math.floor(p),f=p-j;
+    y[i]=x[j]*(1-f)+(x[Math.min(j+1,x.length-1)])*f;}
+  return y;
 }
-function generate(text){
- $('error').textContent='';$('status').textContent='生成中…';$('gen').disabled=true;
- return new Promise(res=>setTimeout(()=>{
+function wsola(x,targetLen){
+  const W=512,Hs=128;
+  const y=new Float32Array(targetLen+W),norm=new Float32Array(targetLen+W),win=new Float32Array(W);
+  for(let i=0;i<W;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(W-1));
+  let outPos=0;
+  while(outPos<targetLen){
+    let inPos=Math.round(outPos*x.length/targetLen);
+    if(outPos>0){
+      let best=inPos,bestScore=-1e18;
+      const lo=Math.max(0,inPos-256),hi=Math.min(x.length-W,inPos+256);
+      for(let c=lo;c<=hi;c+=4){
+        let sc=0;for(let i=0;i<Hs;i+=2)sc+=y[outPos+i]*x[c+i]*win[i];
+        if(sc>bestScore){bestScore=sc;best=c;}
+      }
+      inPos=best;
+    }
+    for(let i=0;i<W&&inPos+i<x.length;i++){y[outPos+i]+=x[inPos+i]*win[i];norm[outPos+i]+=win[i];}
+    outPos+=Hs;
+  }
+  const out=new Float32Array(targetLen);
+  for(let i=0;i<targetLen;i++)out[i]=norm[i]>0.2?y[i]/norm[i]:y[i];
+  return out;
+}
+async function applyVoiceC(samples,sampleRate){
+  const ratio=1.22405; // +3.5半音
+  let x=wsola(resampleUp(samples,ratio),samples.length);
+  const ctx=new OfflineAudioContext(1,x.length,sampleRate);
+  const buf=ctx.createBuffer(1,x.length,sampleRate);
+  buf.copyToChannel(x,0);
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=100;
+  const ls=ctx.createBiquadFilter();ls.type="lowshelf";ls.frequency.value=350;ls.gain.value=-3.5;
+  const hs=ctx.createBiquadFilter();hs.type="highshelf";hs.frequency.value=4500;hs.gain.value=2.5;
+  const pk=ctx.createBiquadFilter();pk.type="peaking";pk.frequency.value=2500;pk.Q.value=1;pk.gain.value=1;
+  src.connect(hp).connect(ls).connect(hs).connect(pk).connect(ctx.destination);
+  src.start();
+  const rendered=await ctx.startRendering();
+  x=rendered.getChannelData(0).slice();
+  // RMS正規化（基準0.1422）+ソフトリミット+フェード
+  let rms=0;for(const v of x)rms+=v*v;rms=Math.sqrt(rms/x.length)||1;
+  const g=0.1422/rms;
+  const fadeIn=Math.floor(0.005*sampleRate),fadeOut=Math.floor(0.055*sampleRate);
+  for(let i=0;i<x.length;i++){
+    let v=x[i]*g;
+    if(Math.abs(v)>0.8)v=Math.sign(v)*(0.8+0.2*Math.tanh((Math.abs(v)-0.8)/0.2));
+    if(i<fadeIn)v*=i/fadeIn;
+    if(i>x.length-fadeOut)v*=(x.length-i)/fadeOut;
+    x[i]=v;
+  }
+  return x;
+}
+function toWav(samples,sampleRate){
+  const buf=new ArrayBuffer(44+samples.length*2),v=new DataView(buf);
+  const wstr=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  wstr(0,"RIFF");v.setUint32(4,36+samples.length*2,true);wstr(8,"WAVEfmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sampleRate,true);v.setUint32(28,sampleRate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);wstr(36,"data");
+  v.setUint32(40,samples.length*2,true);
+  for(let i=0;i<samples.length;i++){
+    const s=Math.max(-1,Math.min(1,samples[i]));
+    v.setInt16(44+i*2,s*32767,true);
+  }
+  return new Blob([buf],{type:"audio/wav"});
+}
+$("gen").onclick=async()=>{
+  $("gen").disabled=true;
   try{
-   if(!text.trim()) throw new Error('テキストを入力してください');
-   const r=Yumegoe.synthesize(text,params());
-   if(r.moraCount===0) throw new Error('読み上げられる文字がありません。ひらがなで入力してください');
-   currentBlob=Yumegoe.toWav(r.samples,r.sampleRate);
-   if(currentUrl)URL.revokeObjectURL(currentUrl);
-   currentUrl=URL.createObjectURL(currentBlob);
-   $('audio').src=currentUrl;drawWave(r.samples);
-   for(const id of['play','pause','stop','dl','dlv','dlmp3'])$(id).disabled=false;
-   $('status').textContent='生成完了（'+(r.samples.length/r.sampleRate).toFixed(1)+'秒／読み：'+r.kana+'）';
-   addHist(text);
-  }catch(e){$('error').textContent='エラー：'+e.message;$('status').textContent='';}
-  $('gen').disabled=false;res();
- },30));
-}
-$('gen').onclick=()=>generate($('text').value);
-$('play').onclick=()=>$('audio').play();
-$('pause').onclick=()=>$('audio').pause();
-$('stop').onclick=()=>{const a=$('audio');a.pause();a.currentTime=0;};
-$('dl').onclick=async()=>{if(!currentBlob)return;
- const file=new File([currentBlob],'kutsubera-voice.wav',{type:'audio/wav'});
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return;}catch(e){}}
- const a=document.createElement('a');a.href=currentUrl;a.download='kutsubera-voice.wav';a.click();};
-function addHist(text){
- const h=JSON.parse(localStorage.getItem('yumegoe_hist')||'[]');
- h.unshift({text,at:new Date().toLocaleString('ja-JP')});
- localStorage.setItem('yumegoe_hist',JSON.stringify(h.slice(0,20)));renderHist();
-}
-function renderHist(){
- const h=JSON.parse(localStorage.getItem('yumegoe_hist')||'[]');
- $('hist').innerHTML=h.length?'':'<small>まだ履歴がありません</small>';
- h.forEach(item=>{const d=document.createElement('div');
-  d.innerHTML='<span></span><button class="ghost">再生成</button>';
-  d.querySelector('span').textContent=item.text+'（'+item.at+'）';
-  d.querySelector('button').onclick=()=>{$('text').value=item.text;generate(item.text);};
-  $('hist').appendChild(d);});
-}
-renderHist();
-// admin dataset (local only)
-function renderData(){
- const d=JSON.parse(localStorage.getItem('yumegoe_data')||'[]');
- $('dataset').innerHTML=d.length?d.map((x,i)=>'<small>'+(i+1)+'. '+x.file+' — '+x.text+'</small>').join(''):'<small>データセットは空です</small>';
- $('adminstatus').textContent='モデル：ホルマリン v3.4／学習状況：追加学習未実施（フォルマントモデル）／データ '+d.length+' 件';
-}
-$('adddata').onclick=()=>{
- const f=$('upfile').files[0],t=$('uptext').value.trim();
- if(!f||!t){$('adminstatus').textContent='音声ファイルと読み上げ文章の両方が必要です';return;}
- const d=JSON.parse(localStorage.getItem('yumegoe_data')||'[]');
- d.push({file:f.name,text:t});localStorage.setItem('yumegoe_data',JSON.stringify(d));
- 
-$('savepreset').onclick=()=>{localStorage.setItem('echo_preset',JSON.stringify(params()));
- $('presetstatus').textContent='設定を保存しました';};
-$('loadpreset').onclick=()=>{const p=JSON.parse(localStorage.getItem('echo_preset')||'null');
- if(!p){$('presetstatus').textContent='保存された設定がありません';return;}
- for(const k of Object.keys(p)){const el=$(k);if(el){el.value=p[k];el.dispatchEvent(new Event('input'));}}
- $('presetstatus').textContent='設定を呼び出しました';};
-
-$('dlmp3').onclick=async()=>{
- if(!currentBlob)return;
- if(typeof lamejs==='undefined'){$('error').textContent='MP3変換部品を読み込めませんでした。WAVで保存してください';return;}
- $('status').textContent='MP3を作成中…';
- const actx=new (window.AudioContext||window.webkitAudioContext)();
- const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
- const data=buf.getChannelData(0),enc=new lamejs.Mp3Encoder(1,buf.sampleRate,128);
- const parts=[];
- for(let i=0;i<data.length;i+=1152){
-   const chunk=new Int16Array(Math.min(1152,data.length-i));
-   for(let j=0;j<chunk.length;j++)chunk[j]=Math.max(-1,Math.min(1,data[i+j]))*32767;
-   const mp3=enc.encodeBuffer(chunk); if(mp3.length)parts.push(new Uint8Array(mp3));
- }
- const end=enc.flush(); if(end.length)parts.push(new Uint8Array(end));
- const blob=new Blob(parts,{type:'audio/mpeg'});
- const file=new File([blob],'echo-synth.mp3',{type:'audio/mpeg'});
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});}catch(e){}}
- else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='echo-synth.mp3';a.click();}
- $('status').textContent='MP3を保存しました';
+    if(!tts){
+      status("エンジンとモデルをダウンロード中です（初回のみ約100MB）。しばらくお待ちください…");
+      const {PiperPlus}=await import("piper-plus");
+      const ort=await import("onnxruntime-web");
+      tts=await PiperPlus.initialize({model:MODEL_URL,ort,
+        onProgress:({stage,progress,message})=>{
+          status(`ダウンロード中: ${stage} ${Math.round((progress||0)*100)}% ${message||""}`);}});
+    }
+    status("音声を生成中です…");
+    const speed=Number($("speed").value);
+    const audio=await tts.synthesize($("text").value.trim(),{
+      language:"ja",lengthScale:1/speed,speakerEmbedding:embedding()});
+    const samples=await applyVoiceC(audio.samples,audio.sampleRate);
+    lastWav=toWav(samples,audio.sampleRate);
+    $("dl").disabled=false;
+    const url=URL.createObjectURL(lastWav);
+    const player=new Audio(url);
+    status(`生成できました（${(samples.length/audio.sampleRate).toFixed(1)}秒）。再生します。`);
+    await player.play();
+  }catch(e){
+    status("エラーが発生しました: "+(e&&e.message?e.message:e)+"\n通信環境を確認して、もう一度お試しください。");
+  }finally{$("gen").disabled=false;}
 };
-renderData();
+$("dl").onclick=()=>{
+  if(!lastWav)return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(lastWav);a.download="echo_synth.wav";a.click();
 };
-$('testvoice').onclick=()=>generate('こんにちは。ここは、静かな廃病院です。');
-
-// Video export: create first, then save on a fresh tap.
-// iOS Safari can reject navigator.share() when it is called long after the
-// original tap (recording takes seconds), so the old one-tap flow could
-// silently do nothing. The explicit save button below fixes that, and any
-// failure is shown instead of swallowed.
-let currentVideoFile=null,currentVideoUrl=null;
-$('dlv').onclick=async()=>{
- if(!currentBlob)return;
- $('dlv').disabled=true;$('error').textContent='';
- $('status').textContent='動画を作成中…（再生しながら録画します）';
- try{
-  const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
-  const ctx=cv.getContext('2d');
-  const actx=new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
-  await actx.resume();
-  const buf=await actx.decodeAudioData(await currentBlob.arrayBuffer());
-  const src=actx.createBufferSource();src.buffer=buf;
-  const dest=actx.createMediaStreamDestination();src.connect(dest);
-  if(!cv.captureStream)throw new Error('このブラウザは動画作成に対応していません');
-  const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
-  const candidates=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'];
-  const mime=(window.MediaRecorder&&MediaRecorder.isTypeSupported)?candidates.find(t=>MediaRecorder.isTypeSupported(t)):undefined;
-  const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
-  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-  const done=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=e=>reject(e.error||new Error('録画に失敗しました'));});
-  const t0=performance.now();
-  (function draw(){
-    const t=(performance.now()-t0)/1000;
-    ctx.fillStyle='#0b0b0f';ctx.fillRect(0,0,1280,720);
-    ctx.fillStyle='#f2f2f5';ctx.font='bold 54px sans-serif';ctx.textAlign='center';
-    ctx.fillText('ECHO SYNTH',640,180);
-    ctx.font='34px sans-serif';ctx.fillStyle='#c9c9d2';
-    const txt=$('text').value;ctx.fillText(txt.slice(0,28),640,300);
-    if(txt.length>28)ctx.fillText(txt.slice(28,56),640,355);
-    const data=buf.getChannelData(0),sr=buf.sampleRate,mid=Math.floor(t*sr);
-    ctx.strokeStyle='#e8e8f0';ctx.lineWidth=3;ctx.beginPath();
-    for(let x=0;x<1000;x++){const v=data[mid+Math.floor((x-500)*sr/60)]||0;
-      const y=520-v*180;x===0?ctx.moveTo(140+x,y):ctx.lineTo(140+x,y);}
-    ctx.stroke();
-    if(t<buf.duration)requestAnimationFrame(draw);
-  })();
-  rec.start();src.start();
-  const stopRec=()=>{if(rec.state!=='inactive')rec.stop();};
-  src.onended=stopRec;
-  setTimeout(stopRec,buf.duration*1000+150); // hard stop at spoken length
-  await done;
-  const type=rec.mimeType||mime||'video/mp4';
-  const ext=type.includes('mp4')?'mp4':'webm';
-  const blob=new Blob(chunks,{type});
-  if(!blob.size)throw new Error('動画データが空でした。もう一度お試しください');
-  currentVideoFile=new File([blob],'kutsubera-voice.'+ext,{type});
-  if(currentVideoUrl)URL.revokeObjectURL(currentVideoUrl);
-  currentVideoUrl=URL.createObjectURL(blob);
-  const v=$('vprev');v.src=currentVideoUrl;v.style.display='block';
-  const sv=$('savev');sv.style.display='block';sv.disabled=false;
-  $('status').textContent='動画ができました（'+ext.toUpperCase()+'／'+(blob.size/1024).toFixed(0)+'KB）。下の「写真アプリに保存」を押してください。';
-  $('vhint').textContent=ext==='mp4'
-    ?'保存メニューで「ビデオを保存」を選ぶと写真アプリに入ります。うまくいかない場合は上の動画を長押しして保存してください。'
-    :'このブラウザではMP4が作れずWebMになりました。写真アプリに入らない場合は、ファイルとして保存してください。';
- }catch(e){
-  $('error').textContent='動画作成エラー：'+e.message;$('status').textContent='';
- }
- $('dlv').disabled=false;
-};
-$('savev').onclick=async()=>{
- if(!currentVideoFile)return;
- // Called directly from this tap, so iOS allows the share sheet.
- if(navigator.canShare&&navigator.canShare({files:[currentVideoFile]})){
-  try{await navigator.share({files:[currentVideoFile]});$('status').textContent='保存メニューを開きました。「ビデオを保存」を選んでください。';return;}
-  catch(e){if(e&&e.name==='AbortError'){$('status').textContent='保存をキャンセルしました。もう一度押せます。';return;}}
- }
- const a=document.createElement('a');a.href=currentVideoUrl;a.download=currentVideoFile.name;a.click();
- $('status').textContent='ダウンロードを開始しました。写真アプリに入らない場合は上の動画を長押しして保存してください。';
-};
-renderData();
-</script></body></html>
+</script>
+</body>
+</html>
