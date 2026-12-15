@@ -108,7 +108,7 @@ function synthesize(text, params){
     pos+=len;
   }
   // gentle lowpass to soften remaining transients
-  let lp=0; for(let i=0;i<n;i++){ lp+=0.35*(out[i]-lp); out[i]=lp*1.6; }
+  let lp=0; for(let i=0;i<n;i++){ lp+=0.22*(out[i]-lp); out[i]=lp*2.0; }
   // vocaloid-like chorus sheen: short detuned echo layers
   const mix=new Float32Array(n);
   for(let i=0;i<n;i++){ let y=out[i];
@@ -143,7 +143,7 @@ function makeVowel(v,idx,spoken,p,base,sr,long,cons){
     let src=Math.exp(-ph*3.2)-0.22*Math.exp(-ph*9);
     src+=0.006*noise();
     let y=0; for(let i=0;i<3;i++) y+=gains[i]*runBP(filters[i],src);
-    const env=Math.min(1,t*14)*Math.min(1,(1-t)*10+0.25);
+    const env=(0.72+0.28*Math.min(1,t*5))*(0.78+0.22*Math.min(1,(1-t)*5));
     return y*env*2.6;
   };
 }
@@ -161,7 +161,7 @@ function makeConsonant(c,p,sr){
     const voiced=(c==='z'||c==='j'); let phase=0;
     return (t)=>{ let src=noise();
       if(voiced){ phase+=150/sr; src=src*0.6+(Math.exp(-(phase%1)*7)-0.3)*0.7; }
-      return (runBP(f,src)+0.5*runBP(f2,src))*Math.sin(Math.PI*Math.min(1,t*1.15))*0.85; };
+      return (runBP(f,src)+0.5*runBP(f2,src))*Math.sin(Math.PI*Math.min(1,t*1.15))*0.55; };
   }
   if('ktpgdb'.includes(c)){
     const f=biquadBP(c==='k'||c==='g'?2100:c==='t'||c==='d'?3400:1100,1.2,sr);
