@@ -71,8 +71,8 @@ function synthesize(text, params){
   const sr=22050;
   const kana=toKana(text);
   const morae=parseMora(kana);
-  const baseF0=202*p.pitch; // measured from Rin recordings: median F0 202Hz // original voice pitch
-  const moraDur=0.135/p.speed;
+  const baseF0=197*p.pitch; // Rin: basic 202Hz, sentences 195Hz
+  const moraDur=0.15/p.speed;
   const chunks=[]; let total=0;
   const push=(dur,fn)=>{chunks.push({dur,fn}); total+=dur;};
   let idx=0; const spoken=morae.filter(m=>m.type==='mora'||m.type==='n').length||1;
