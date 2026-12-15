@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hy529539-oss.github.io/yume-no-atosaki/sitemap.xml
