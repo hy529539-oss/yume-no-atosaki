@@ -140,7 +140,7 @@ function makeVowel(v,idx,spoken,p,base,sr,long,cons){
     const f=f0*vib*(1+0.004*Math.sin(t*31)); phase+=f/sr;
     const ph=phase%1;
     // glottal-like pulse: sharp fall
-    let src=Math.exp(-ph*7)-0.35*Math.exp(-ph*22);
+    let src=Math.exp(-ph*3.2)-0.22*Math.exp(-ph*9);
     src+=0.045*noise()*(0.5+p.emotion);
     let y=0; for(let i=0;i<3;i++) y+=gains[i]*runBP(filters[i],src);
     const env=Math.min(1,t*14)*Math.min(1,(1-t)*10+0.25);
@@ -151,7 +151,7 @@ function makeNasal(idx,spoken,p,base,sr){
   const filters=[biquadBP(280,6,sr),biquadBP(1050,10,sr)]; let phase=0;
   const f0=f0At(idx,spoken,p,base)*0.96;
   return (t)=>{ phase+=f0/sr; const ph=phase%1;
-    const src=Math.exp(-ph*6)-0.3;
+    const src=Math.exp(-ph*3)-0.2;
     return (runBP(filters[0],src)+0.35*runBP(filters[1],src))*Math.min(1,t*12)*Math.min(1,(1-t)*8+0.3)*2.2; };
 }
 function makeConsonant(c,p,sr){
