@@ -27,7 +27,7 @@ small{color:#aaa;line-height:1.7;display:block;margin-top:24px}
 </head>
 <body>
 <h1>ECHO SYNTH</h1>
-<p>暫定完成版 v1.0（zs-v1ニューラル音声＋声質C）</p>
+<p>暫定完成版 v1.1（再生修正）（zs-v1ニューラル音声＋声質C）</p>
 <div class="note">初回のみ、音声エンジン（約60MB）とモデル（約40MB）、合計約100MBをダウンロードします。Wi-Fiでの利用がおすすめです。2回目以降はブラウザにキャッシュされます。生成はすべてこの端末の中で行われ、文章は外部に送信されません。</div>
 <label for="text">読み上げる文章</label>
 <textarea id="text">今日は良い天気ですね。散歩に行きましょうか？静かな廃病院です。</textarea>
@@ -35,7 +35,8 @@ small{color:#aaa;line-height:1.7;display:block;margin-top:24px}
 <input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1">
 <div>
 <button id="gen">生成して再生</button>
-<button id="dl" disabled>WAVダウンロード</button>
+<button id="play" disabled>再生</button><button id="stop" disabled>停止</button><button id="dl" disabled>WAVダウンロード</button>
+<div><audio id="player" controls style="width:100%;margin-top:10px"></audio></div>
 </div>
 <div id="status">「生成して再生」を押すと、初回ダウンロードが始まります。</div>
 <small>
@@ -44,7 +45,7 @@ small{color:#aaa;line-height:1.7;display:block;margin-top:24px}
 <script type="module">
 const EMB_B64="+hg1PT+DpDxfZzo9rSk0O+lsfD1Yfha+2bs6PSZ5WT0Tlwi+AkV3PWu/JD3VdFS+Kmt/PbYVnDvSCyM9raxKPL4nNz05ulG9OhozPQoXmj31+uq8N++OPZjAdL21yrM9m77AvbOeTz2ZeAk9MxRQvSJzcj2zdMk8Sbdau1R7czwrjQ49NjsSPCeSlD11Myq8jIbWvQ2UPT3yKPO9xCFIPYw30z1Wr+08AY7fvZWLy7zFfiQ9VGxePeFZpL3XSQe+Uks8Pel/oz0hViy+97ShvBVYAL1jlWY9ZoyTvburBD3NCRU+3+DQPLH887wGUZo9I4grvdlJczqv9qK9+YE9vj2kx7xpjq09x8WRPRArC76/ax8+cC72u/Llx7xvxRY968oVOWEN4L0aDB29DEibvMT5lD1J1n86zOxVvVc2Mb163AE+no0DO/g1uz0GXAO+7mWaPFPu6T3+Vlq96yXpvAgDGb4dXfK9yi46vfwmqTz/k8+9wCIFvjEtEbzb/km9vNT7PMqZ7LwzSgW8MvGMvcEUCj0Wvz697STQO/FWZby0BpO9gtsuvVG/DT2OLok7MVitvXxc9T1beLS8QLddPQZlJr2whoS96dRBvQIPrj2zD4s98hodvVMxir0nrro9LkZTvHESmry5Eu8866VuPdoNqb2UXY69v+g/vZNoKz3ID9A8cDr9vJV//bxM4ta9T1bfPIuYHrzpyQe8PX7MPQNlED6sxJ29YD2cPfcmgT3y7hO9d+bxvWY/Er45JxS9hxX5vI3B0DxHaEI8jZbGPCM8ET3JjNG5Ui7APJSftT0SqJq9a0ZOPa52IL4Lg0K9fmPUvdzSsb1kmGG9KPIlvVHc6L2kl7u9cYNovNWq5zwezwq+FYbdvJHApj0S8ZI9OpehPIiNuD0z13c9zhtMPStbo7wHPr09QKe2POsH0b2AGmo9SnqfveyDoTzv8yI8I2IoPLohxD2g+9u8q7DVu/gjQr2d4uM8kEeUO2GcaD0LLIq9aG6NvOSNVb58MGM9";
 const MODEL_URL="https://huggingface.co/ayousanz/piper-plus-base/resolve/main/releases/zs-v1/base.onnx";
-let tts=null,lastWav=null;
+let tts=null,lastWav=null,lastSamples=null,lastRate=22050,actx=null,srcNode=null;
 const $=id=>document.getElementById(id);
 const status=m=>{$("status").textContent=m;};
 $("speed").oninput=e=>{$("speedVal").textContent=Number(e.target.value).toFixed(2);};
@@ -125,7 +126,32 @@ function toWav(samples,sampleRate){
   }
   return new Blob([buf],{type:"audio/wav"});
 }
+function unlockAudio(){
+  try{
+    if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended")actx.resume();
+    const b=actx.createBuffer(1,1,22050),n=actx.createBufferSource();
+    n.buffer=b;n.connect(actx.destination);n.start(0);
+  }catch(e){}
+}
+function playLast(){
+  if(!lastSamples)return;
+  unlockAudio();
+  stopLast();
+  const buf=actx.createBuffer(1,lastSamples.length,lastRate);
+  buf.copyToChannel(lastSamples,0);
+  srcNode=actx.createBufferSource();srcNode.buffer=buf;
+  srcNode.connect(actx.destination);
+  srcNode.onended=()=>{$("stop").disabled=true;};
+  srcNode.start(0);
+  $("stop").disabled=false;
+  status("再生中です（"+(lastSamples.length/lastRate).toFixed(1)+"秒）。聞こえない場合は下の再生バーもお試しください。");
+}
+function stopLast(){try{if(srcNode)srcNode.stop();}catch(e){}srcNode=null;$("stop").disabled=true;}
+$("play").onclick=()=>{unlockAudio();playLast();};
+$("stop").onclick=stopLast;
 $("gen").onclick=async()=>{
+  unlockAudio();
   $("gen").disabled=true;
   try{
     if(!tts){
@@ -142,11 +168,11 @@ $("gen").onclick=async()=>{
       language:"ja",lengthScale:1/speed,speakerEmbedding:embedding()});
     const samples=await applyVoiceC(audio.samples,audio.sampleRate);
     lastWav=toWav(samples,audio.sampleRate);
-    $("dl").disabled=false;
-    const url=URL.createObjectURL(lastWav);
-    const player=new Audio(url);
-    status(`生成できました（${(samples.length/audio.sampleRate).toFixed(1)}秒）。再生します。`);
-    await player.play();
+    lastSamples=samples;lastRate=audio.sampleRate;
+    $("dl").disabled=false;$("play").disabled=false;
+    $("player").src=URL.createObjectURL(lastWav);
+    status(`生成できました（${(samples.length/audio.sampleRate).toFixed(1)}秒）。「再生」ボタンを押してください。`);
+    playLast();
   }catch(e){
     status("エラーが発生しました: "+(e&&e.message?e.message:e)+"\n通信環境を確認して、もう一度お試しください。");
   }finally{$("gen").disabled=false;}
