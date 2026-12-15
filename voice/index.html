@@ -41,7 +41,7 @@ a{color:#cdd6ff}
 <button id="play" class="ghost" disabled>再生</button>
 <button id="pause" class="ghost" disabled>一時停止</button>
 <button id="stop" class="ghost" disabled>停止</button>
-<button id="dl" class="ghost" disabled>ダウンロード</button>
+<button id="dl" disabled>音源を保存（WAV）</button>
 </div>
 <audio id="audio" style="display:none"></audio>
 </div>
@@ -112,8 +112,10 @@ $('gen').onclick=()=>generate($('text').value);
 $('play').onclick=()=>$('audio').play();
 $('pause').onclick=()=>$('audio').pause();
 $('stop').onclick=()=>{const a=$('audio');a.pause();a.currentTime=0;};
-$('dl').onclick=()=>{if(!currentBlob)return;const a=document.createElement('a');
- a.href=currentUrl;a.download='kutsubera-voice.wav';a.click();};
+$('dl').onclick=async()=>{if(!currentBlob)return;
+ const file=new File([currentBlob],'kutsubera-voice.wav',{type:'audio/wav'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return;}catch(e){}}
+ const a=document.createElement('a');a.href=currentUrl;a.download='kutsubera-voice.wav';a.click();};
 function addHist(text){
  const h=JSON.parse(localStorage.getItem('yumegoe_hist')||'[]');
  h.unshift({text,at:new Date().toLocaleString('ja-JP')});
