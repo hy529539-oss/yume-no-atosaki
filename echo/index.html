@@ -27,18 +27,18 @@ small{color:#aaa;line-height:1.7;display:block;margin-top:24px}
 </head>
 <body>
 <h1>ECHO SYNTH</h1>
-<p>暫定完成版 v1.1（再生修正）（zs-v1ニューラル音声＋声質C）</p>
+<p>暫定完成版 v1.2（生成と再生を分離）（zs-v1ニューラル音声＋声質C）</p>
 <div class="note">初回のみ、音声エンジン（約60MB）とモデル（約40MB）、合計約100MBをダウンロードします。Wi-Fiでの利用がおすすめです。2回目以降はブラウザにキャッシュされます。生成はすべてこの端末の中で行われ、文章は外部に送信されません。</div>
 <label for="text">読み上げる文章</label>
 <textarea id="text">今日は良い天気ですね。散歩に行きましょうか？静かな廃病院です。</textarea>
 <label for="speed">話速 <span id="speedVal">1.00</span>倍</label>
 <input type="range" id="speed" min="0.7" max="1.4" step="0.05" value="1">
 <div>
-<button id="gen">生成して再生</button>
+<button id="gen">生成</button>
 <button id="play" disabled>再生</button><button id="stop" disabled>停止</button><button id="dl" disabled>WAVダウンロード</button>
 <div><audio id="player" controls style="width:100%;margin-top:10px"></audio></div>
 </div>
-<div id="status">「生成して再生」を押すと、初回ダウンロードが始まります。</div>
+<div id="status">「生成」を押すと、初回ダウンロードが始まります。生成できたら「再生」を押してください。</div>
 <small>
 ライセンス表記：piper-plus（MIT License）、piper-plus-base zs-v1モデル（MIT License）、CAM++話者エンコーダ（Apache License 2.0）。声質は制作者本人の録音から抽出した話者特徴を基にしています。生成音声は商用利用できます（上記ライセンス条件に従ってください）。
 </small>
@@ -135,20 +135,18 @@ function unlockAudio(){
   }catch(e){}
 }
 function playLast(){
-  if(!lastSamples)return;
-  unlockAudio();
-  stopLast();
-  const buf=actx.createBuffer(1,lastSamples.length,lastRate);
-  buf.copyToChannel(lastSamples,0);
-  srcNode=actx.createBufferSource();srcNode.buffer=buf;
-  srcNode.connect(actx.destination);
-  srcNode.onended=()=>{$("stop").disabled=true;};
-  srcNode.start(0);
+  if(!lastWav)return;
+  const p=$("player");
+  try{
+    const pr=p.play();
+    if(pr&&pr.catch)pr.catch(()=>{status("再生できませんでした。下の再生バーの ▶ を押してみてください。");});
+  }catch(e){status("再生できませんでした。下の再生バーの ▶ を押してみてください。");}
   $("stop").disabled=false;
-  status("再生中です（"+(lastSamples.length/lastRate).toFixed(1)+"秒）。聞こえない場合は下の再生バーもお試しください。");
+  status("再生中です（"+(lastSamples.length/lastRate).toFixed(1)+"秒）。");
 }
-function stopLast(){try{if(srcNode)srcNode.stop();}catch(e){}srcNode=null;$("stop").disabled=true;}
-$("play").onclick=()=>{unlockAudio();playLast();};
+function stopLast(){const p=$("player");try{p.pause();p.currentTime=0;}catch(e){}$("stop").disabled=true;}
+$("player").addEventListener("ended",()=>{$("stop").disabled=true;});
+$("play").onclick=()=>{playLast();};
 $("stop").onclick=stopLast;
 $("gen").onclick=async()=>{
   unlockAudio();
@@ -172,7 +170,6 @@ $("gen").onclick=async()=>{
     $("dl").disabled=false;$("play").disabled=false;
     $("player").src=URL.createObjectURL(lastWav);
     status(`生成できました（${(samples.length/audio.sampleRate).toFixed(1)}秒）。「再生」ボタンを押してください。`);
-    playLast();
   }catch(e){
     status("エラーが発生しました: "+(e&&e.message?e.message:e)+"\n通信環境を確認して、もう一度お試しください。");
   }finally{$("gen").disabled=false;}
