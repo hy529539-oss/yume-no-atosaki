@@ -1,5 +1,5 @@
 /* ECHO SYNTH つなぎ合わせ方式 ユニットデータ（base64埋め込み）
- * りん本人の録音から切り出したユニットWAVをテキスト化したもの。
+ * 女の子の声を元にした録音から切り出したユニットWAVをテキスト化したもの。
  * 生成元: echo_synth/concat_app/units/ (inventory.json + *.wav)
  */
 window.ECHO_UNITS_DATA = {
