@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ECHO SYNTH つなぎ合わせ方式（開発版）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans",sans-serif; background:#101418; color:#e8edf2; }
+  .wrap { max-width:860px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  .sub { color:#9fb0c0; font-size:12px; margin-bottom:14px; line-height:1.6; }
+  textarea { width:100%; box-sizing:border-box; font-size:17px; padding:12px; border-radius:10px; border:1px solid #33404d; background:#171d24; color:#e8edf2; min-height:88px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+  button { font-size:16px; padding:12px 20px; border-radius:10px; border:1px solid #3a4a5a; background:#22303f; color:#e8edf2; cursor:pointer; }
+  button.primary { background:#2b6cb0; border-color:#2b6cb0; font-weight:700; }
+  button:disabled { opacity:.45; cursor:default; }
+  .sliderBox { background:#171d24; border:1px solid #2c3844; border-radius:10px; padding:10px 14px; flex:1; min-width:220px; }
+  .sliderBox label { font-size:13px; color:#b9c7d4; display:flex; justify-content:space-between; }
+  input[type=range] { width:100%; }
+  #chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chip { background:#1b242e; border:1px solid #33404d; border-radius:10px; padding:8px 10px; width:118px; box-sizing:border-box; }
+  .chip .kana { font-size:20px; text-align:center; font-weight:700; }
+  .chip input[type=range] { width:100%; margin:6px 0 2px; }
+  .chip .val { font-size:11px; color:#9fb0c0; text-align:center; }
+  .chip.word { border-color:#2b6cb0; background:#16283a; }
+  .chip.missing { border-color:#b03a2b; background:#3a1a16; }
+  .chip.etc { width:auto; align-self:center; background:transparent; border-style:dashed; }
+  .chip.etc .kana { font-size:14px; color:#9fb0c0; }
+  .note { font-size:12px; color:#9fb0c0; line-height:1.7; margin-top:10px; }
+  .warn { color:#ff9d8a; font-size:13px; margin-top:8px; }
+  #status { font-size:13px; color:#9fb0c0; min-height:1.4em; }
+  .legend { font-size:11px; color:#9fb0c0; }
+  .legend .w { color:#7db8ec; } .legend .m { color:#ff9d8a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ECHO SYNTH ― つなぎ合わせ方式（開発版）</h1>
+  <div class="sub">りん本人の録音から切り出した音の部品をつないで喋ります。学習モデルではなく波形接続なので、とても軽いです。<br>
+  文章を入れて「生成」を押すと、1文字（モーラ）ずつの部品が並びます。各部品の音程をスライダーで変えられます。</div>
+
+  <textarea id="text" placeholder="例：こんにちは。今日は良い天気ですね。ゆっくり実況を始めます。">こんにちは。今日は良い天気ですね。ゆっくり実況を始めます。</textarea>
+
+  <div class="row">
+    <button id="btnGen" class="primary">生成（部品を並べる）</button>
+    <button id="btnPlay" disabled>▶ 再生</button>
+    <button id="btnStop" disabled>■ 停止</button>
+    <button id="btnDl" disabled>WAVダウンロード</button>
+  </div>
+  <div id="status">ユニットを読み込んでいます…</div>
+  <div id="missing" class="warn"></div>
+
+  <div class="row">
+    <div class="sliderBox">
+      <label><span>全体の音程</span><span id="gPitchVal">0 半音</span></label>
+      <input type="range" id="gPitch" min="-6" max="6" step="1" value="0">
+    </div>
+    <div class="sliderBox">
+      <label><span>全体の速さ</span><span id="gSpeedVal">1.00 倍</span></label>
+      <input type="range" id="gSpeed" min="0.7" max="1.4" step="0.05" value="1">
+    </div>
+    <div class="sliderBox" style="flex:0 1 auto;">
+      <label><span>全モーラの音程を0に戻す</span></label>
+      <button id="btnReset" style="width:100%; margin-top:6px;">リセット</button>
+    </div>
+  </div>
+
+  <div class="legend">部品の色： <span class="w">青枠＝単語ユニット使用中（自然な録音のまとまり。その部品の音程を変えるとモーラ再生に切り替わります）</span> / <span class="m">赤枠＝録音に無い音（無音で代用）</span></div>
+  <div id="chips"></div>
+
+  <div class="note">
+    ・音程は再生速度方式＋長さ補正で変えています（±6半音）。大きく変えると少し声質が変わります。<br>
+    ・「っ」は短い無音、「ー」は前の母音を伸ばして表現します。<br>
+    ・漢字は内蔵辞書で読みに変えます。辞書に無い漢字は読み飛ばされることがあるので、正確にしたいときはひらがなで入力してください。<br>
+    ・数字と日付は読みに変換します（例：3月15日→さんがつじゅうごにち、1200円→せんにひゃくえん）。
+  </div>
+</div>
+
+<script src="engine.js"></script>
+<script src="units_data.js"></script>
+<script>
+(function () {
+  const E = window.EchoConcat;
+  const SR = E.SR;
+  const $ = id => document.getElementById(id);
+  let store = null;          // {mora: Map, words: [...]}
+  let tokens = [];           // 生成されたトークン列
+  let rendered = null;       // Float32Array（再生・保存用）
+  let actx = null, srcNode = null;
+
+  function setStatus(s) { $("status").textContent = s; }
+
+  // ---- ユニット読み込み（22050Hzでデコード） ----
+  // units_data.js が埋め込まれていればそちらを使い、無ければ units/ から fetch する
+  async function loadUnits() {
+    const embedded = window.ECHO_UNITS_DATA || null;
+    const inv = embedded ? embedded.inventory : await (await fetch("units/inventory.json")).json();
+    const decCtx = new OfflineAudioContext(1, 1, SR);
+    const mora = new Map(), words = [];
+    const names = Object.keys(inv);
+    let done = 0;
+    for (const name of names) {
+      const buf = embedded ? E.base64ToArrayBuffer(embedded.data[name])
+                           : await (await fetch("units/" + name + ".wav")).arrayBuffer();
+      const ab = await decCtx.decodeAudioData(buf);
+      const ch = ab.getChannelData(0);
+      if (inv[name].type === "word") {
+        const chars = E.parseMorae(inv[name].mora).filter(t => t.kind === "mora").map(t => t.kana);
+        words.push({ kana: inv[name].mora, kanaChars: chars, count: chars.length, samples: ch });
+      } else {
+        mora.set(inv[name].mora, ch);
+      }
+      done++;
+      if (done % 20 === 0) setStatus("ユニット読み込み中… " + done + "/" + names.length);
+    }
+    words.sort((a, b) => b.count - a.count);
+    store = { mora, words };
+    setStatus("準備完了（モーラ " + mora.size + " 個 / 単語 " + words.length + " 個）");
+  }
+
+  // ---- 単語ユニットの適用範囲を engine と同じ規則で計算 ----
+  function wordPlan(toks) {
+    const plan = new Map();
+    if (!store) return plan;
+    let i = 0;
+    while (i < toks.length) {
+      if (toks[i].kind !== "mora") { i++; continue; }
+      let hit = null;
+      for (const w of store.words) {
+        if (i + w.count > toks.length) continue;
+        let ok = true;
+        for (let j = 0; j < w.count; j++) {
+          const tk = toks[i + j];
+          if (tk.kind !== "mora" || tk.kana !== w.kanaChars[j] || (tk.pitch || 0) !== 0) { ok = false; break; }
+        }
+        if (ok) { hit = w; break; }
+      }
+      if (hit) { plan.set(i, hit); i += hit.count; } else i++;
+    }
+    return plan;
+  }
+
+  // ---- チップ表示 ----
+  function drawChips() {
+    const box = $("chips"); box.innerHTML = "";
+    const plan = wordPlan(tokens);
+    const inWord = new Set();
+    for (const [i, w] of plan) for (let j = 0; j < w.count; j++) inWord.add(i + j);
+    const missing = [];
+    tokens.forEach((t, idx) => {
+      const div = document.createElement("div");
+      if (t.kind === "mora") {
+        div.className = "chip" + (inWord.has(idx) ? " word" : "") + (!store.mora.has(t.kana) && !inWord.has(idx) ? " missing" : "");
+        if (!store.mora.has(t.kana) && !inWord.has(idx)) missing.push(t.kana);
+        div.innerHTML = '<div class="kana"></div><input type="range" min="-6" max="6" step="1"><div class="val"></div>';
+        div.querySelector(".kana").textContent = t.kana;
+        const sl = div.querySelector("input"), val = div.querySelector(".val");
+        sl.value = t.pitch || 0;
+        val.textContent = (t.pitch || 0) + " 半音";
+        sl.addEventListener("input", () => {
+          t.pitch = parseInt(sl.value, 10);
+          val.textContent = t.pitch + " 半音";
+          rendered = null; $("btnPlay").disabled = false; $("btnDl").disabled = true;
+        });
+        // 指を離したときにだけ単語ユニットの適用範囲を再計算して描き直す
+        sl.addEventListener("change", drawChips);
+      } else {
+        div.className = "chip etc";
+        const label = t.kind === "pause" ? "（休み）" : t.kind === "sokuon" ? "っ" : "ー";
+        div.innerHTML = '<div class="kana"></div>';
+        div.querySelector(".kana").textContent = label;
+      }
+      box.appendChild(div);
+    });
+    $("missing").textContent = missing.length ? ("録音に無い音：" + [...new Set(missing)].join("、") + "（その部分は無音になります）") : "";
+  }
+
+  function currentOpts() {
+    return { pitch: parseInt($("gPitch").value, 10), speed: parseFloat($("gSpeed").value) };
+  }
+  function doRender() {
+    rendered = E.render(tokens, store, currentOpts());
+    return rendered;
+  }
+
+  // ---- イベント ----
+  $("btnGen").addEventListener("click", () => {
+    if (!store) return;
+    const kana = E.toKana($("text").value);
+    tokens = E.parseMorae(kana);
+    rendered = null;
+    drawChips();
+    $("btnPlay").disabled = tokens.length === 0;
+    $("btnDl").disabled = true;
+    setStatus("生成しました：" + kana);
+  });
+
+  $("btnPlay").addEventListener("click", async () => {
+    if (!tokens.length) return;
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") await actx.resume();
+    stopPlay();
+    if (!rendered) doRender();
+    const ab = actx.createBuffer(1, rendered.length, SR);
+    ab.getChannelData(0).set(rendered);
+    srcNode = actx.createBufferSource();
+    srcNode.buffer = ab;
+    srcNode.connect(actx.destination);
+    srcNode.onended = () => { $("btnStop").disabled = true; };
+    srcNode.start();
+    $("btnStop").disabled = false;
+    $("btnDl").disabled = false;
+  });
+
+  function stopPlay() {
+    if (srcNode) { try { srcNode.onended = null; srcNode.stop(); } catch (e) {} srcNode = null; }
+    $("btnStop").disabled = true;
+  }
+  $("btnStop").addEventListener("click", stopPlay);
+
+  $("btnDl").addEventListener("click", async () => {
+    if (!tokens.length) return;
+    if (!rendered) doRender();
+    // OfflineAudioContextで書き出し用にレンダリングしてからWAV化
+    const off = new OfflineAudioContext(1, rendered.length, SR);
+    const b = off.createBuffer(1, rendered.length, SR);
+    b.getChannelData(0).set(rendered);
+    const s = off.createBufferSource(); s.buffer = b; s.connect(off.destination); s.start();
+    const rb = await off.startRendering();
+    const buf = E.encodeWav(rb.getChannelData(0), SR);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    a.download = "echo_concat.wav";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+
+  $("btnReset").addEventListener("click", () => {
+    tokens.forEach(t => { if (t.kind === "mora") t.pitch = 0; });
+    rendered = null; $("btnDl").disabled = true;
+    drawChips();
+  });
+  $("gPitch").addEventListener("input", () => {
+    $("gPitchVal").textContent = $("gPitch").value + " 半音";
+    rendered = null; $("btnDl").disabled = true;
+  });
+  $("gSpeed").addEventListener("input", () => {
+    $("gSpeedVal").textContent = parseFloat($("gSpeed").value).toFixed(2) + " 倍";
+    rendered = null; $("btnDl").disabled = true;
+  });
+
+  loadUnits().catch(e => setStatus("ユニットの読み込みに失敗しました：" + e.message));
+})();
+</script>
+</body>
+</html>
